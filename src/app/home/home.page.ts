@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import {
@@ -50,6 +50,13 @@ import { environment } from '../../environments/environment';
   ]
 })
 export class HomePage implements OnInit, ViewWillLeave {
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private loadingCtrl = inject(LoadingController);
+  private toastCtrl = inject(ToastController);
+  private cdr = inject(ChangeDetectorRef);
+
   authMode: 'login' | 'register' = 'login';
   readonly isDevMode = !environment.production;
 
@@ -65,14 +72,7 @@ export class HomePage implements OnInit, ViewWillLeave {
 
   currentUser: SafeUser | null = null;
 
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private router: Router,
-    private loadingCtrl: LoadingController,
-    private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
-  ) {
+  constructor() {
     addIcons({
       eyeOutline,
       eyeOffOutline,

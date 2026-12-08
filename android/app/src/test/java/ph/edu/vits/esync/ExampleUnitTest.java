@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package ph.edu.vits.esync;
 
 import static org.junit.Assert.*;
 

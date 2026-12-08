@@ -1,11 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  ViewChild
-} from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -1313,6 +1306,14 @@ import { compressImageFileToDataUrl } from '../../utils/image-compress.util';
   `]
 })
 export class AdminDashboardPage implements OnInit, OnDestroy, ViewWillEnter, ViewWillLeave {
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private eventService = inject(EventService);
+  private router = inject(Router);
+  private toastCtrl = inject(ToastController);
+  private alertCtrl = inject(AlertController);
+  private cdr = inject(ChangeDetectorRef);
+
   @ViewChild('adminAvatarInput') adminAvatarInput?: ElementRef<HTMLInputElement>;
   @ViewChild('qrVideo') qrVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('qrCanvas') qrCanvas?: ElementRef<HTMLCanvasElement>;
@@ -1356,15 +1357,7 @@ export class AdminDashboardPage implements OnInit, OnDestroy, ViewWillEnter, Vie
 
   private readonly subs = new Subscription();
 
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private eventService: EventService,
-    private router: Router,
-    private toastCtrl: ToastController,
-    private alertCtrl: AlertController,
-    private cdr: ChangeDetectorRef
-  ) {
+  constructor() {
     addIcons({
       addOutline,
       cameraOutline,

@@ -1,11 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  ViewChild
-} from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -1130,6 +1123,12 @@ import { compressImageFileToDataUrl } from '../../utils/image-compress.util';
   `]
 })
 export class StudentDashboardPage implements OnInit, OnDestroy, ViewWillEnter, ViewWillLeave {
+  private authService = inject(AuthService);
+  private eventService = inject(EventService);
+  private router = inject(Router);
+  private toastCtrl = inject(ToastController);
+  private cdr = inject(ChangeDetectorRef);
+
   @ViewChild('avatarFileInput') avatarFileInput?: ElementRef<HTMLInputElement>;
 
   user: SafeUser | null = null;
@@ -1159,13 +1158,7 @@ export class StudentDashboardPage implements OnInit, OnDestroy, ViewWillEnter, V
     this.cdr.markForCheck();
   };
 
-  constructor(
-    private authService: AuthService,
-    private eventService: EventService,
-    private router: Router,
-    private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
-  ) {
+  constructor() {
     addIcons({
       addCircleOutline,
       alertCircleOutline,

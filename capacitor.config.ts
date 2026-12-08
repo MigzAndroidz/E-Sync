@@ -1,9 +1,9 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.starter',
-  appName: 'Itylympics',
-  webDir: 'www'
+  appId: 'ph.edu.vits.esync',
+  appName: 'E-Sync',
+  webDir: 'www',
 };
 
 export default config;

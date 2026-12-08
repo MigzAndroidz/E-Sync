@@ -1,4 +1,4 @@
-package io.ionic.starter;
+package ph.edu.vits.esync;
 
 import com.getcapacitor.BridgeActivity;
 
