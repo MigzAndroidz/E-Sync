@@ -1,9 +1,9 @@
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { AuthBackend } from '../app/core/data/auth-backend';
 import { EventBackend } from '../app/core/data/event-backend';
-import { InMemoryStore } from '../app/core/data/in-memory/in-memory-store';
-import { InMemoryAuthBackend } from '../app/core/data/in-memory/in-memory-auth.backend';
-import { InMemoryEventBackend } from '../app/core/data/in-memory/in-memory-event.backend';
+import { InMemoryStore } from './in-memory/in-memory-store';
+import { InMemoryAuthBackend } from './in-memory/in-memory-auth.backend';
+import { InMemoryEventBackend } from './in-memory/in-memory-event.backend';
 import { OFFICIAL_ITLYMPICS_EVENTS } from '../app/core/data/seed/itlympics-events';
 
 export interface TestBackend {

@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map, Observable } from 'rxjs';
-import { BadgeToken, CheckInResult, EventBackend } from '../event-backend';
-import { AppError } from '../app-error';
+import { BadgeToken, CheckInResult, EventBackend } from '../../app/core/data/event-backend';
+import { AppError } from '../../app/core/data/app-error';
 import {
   AppUser,
   EsyncEvent,
@@ -8,15 +8,16 @@ import {
   Registration,
   RegistrationStatus,
   registrationId
-} from '../../models';
-import { newId } from '../../util/id';
+} from '../../app/core/models';
+import { newId } from '../../app/core/util/id';
 import { InMemoryStore } from './in-memory-store';
+import { sanitizeEvent } from '../../app/core/domain/events';
 
 const TOKEN_TTL_MS = 5 * 60 * 1000;
 
 /**
- * In-memory implementation of the event backend (unit tests / offline demo).
- * Mirrors the server rules of the Firebase backend, but tokens are NOT signed.
+ * In-memory implementation of the event backend (unit tests only).
+ * Test double that mirrors the Cloud Functions rules; tokens are NOT signed.
  */
 export class InMemoryEventBackend extends EventBackend {
   readonly events$: Observable<EsyncEvent[]>;
@@ -202,16 +203,4 @@ export class InMemoryEventBackend extends EventBackend {
 
 function count(regs: Registration[], eventId: string): number {
   return regs.filter((r) => r.eventId === eventId).length;
-}
-
-export function sanitizeEvent(input: EventInput): EventInput {
-  return {
-    title: input.title.trim(),
-    category: input.category.trim(),
-    date: input.date.trim(),
-    time: input.time.trim(),
-    venue: input.venue.trim(),
-    capacity: Math.max(1, Math.floor(Number(input.capacity) || 1)),
-    description: (input.description || '').trim()
-  };
 }

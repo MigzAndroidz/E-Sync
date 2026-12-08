@@ -68,3 +68,16 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Firebase
+/functions/lib
+/functions/node_modules
+.secret.local
+*.secret.local
+/.emulator-data
+firebase-debug*.log
+firestore-debug.log
+ui-debug.log
+service-account*.json
+google-services.json
+GoogleService-Info.plist

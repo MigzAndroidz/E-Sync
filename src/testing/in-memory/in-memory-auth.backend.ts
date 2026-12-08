@@ -1,9 +1,9 @@
 import { distinctUntilChanged, map, Observable } from 'rxjs';
-import { AuthBackend } from '../auth-backend';
-import { AppError } from '../app-error';
-import { AppUser, RegisterUserData } from '../../models';
-import { newId } from '../../util/id';
-import { blobToDataUrl } from '../../util/image-compress';
+import { AuthBackend } from '../../app/core/data/auth-backend';
+import { AppError } from '../../app/core/data/app-error';
+import { AppUser, RegisterUserData } from '../../app/core/models';
+import { newId } from '../../app/core/util/id';
+import { blobToDataUrl } from '../../app/core/util/image-compress';
 import { hashPassword, InMemoryStore } from './in-memory-store';
 
 export class InMemoryAuthBackend extends AuthBackend {

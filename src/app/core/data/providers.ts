@@ -1,29 +1,16 @@
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { AuthBackend } from './auth-backend';
 import { EventBackend } from './event-backend';
-import { InMemoryStore } from './in-memory/in-memory-store';
-import { InMemoryAuthBackend } from './in-memory/in-memory-auth.backend';
-import { InMemoryEventBackend } from './in-memory/in-memory-event.backend';
-import { OFFICIAL_ITLYMPICS_EVENTS } from './seed/itlympics-events';
-import { environment } from '../../../environments/environment';
+import { createFirebase, FIREBASE } from './firebase/firebase-app';
+import { FirebaseAuthBackend } from './firebase/firebase-auth.backend';
+import { FirebaseEventBackend } from './firebase/firebase-event.backend';
 
-/** Local, single-device backend (temporary until the Firebase backend lands). */
+/** Firebase-backed data layer (Auth, Firestore w/ offline cache, Functions, Storage). */
 export function provideBackend(): EnvironmentProviders {
-  const store = new InMemoryStore({}, 'esync_demo_state');
-  if (store.value.events.length === 0) {
-    store.update((s) => ({ ...s, events: [...OFFICIAL_ITLYMPICS_EVENTS] }));
-  }
-  const auth = new InMemoryAuthBackend(store);
-  if (!environment.production && store.value.accounts.length === 0) {
-    // Dev-only demo accounts (stripped from production builds by environment file replacement).
-    void auth.createAccount(
-      { firstName: 'Demo', lastName: 'Admin', email: 'admin@demo.local', role: 'admin' },
-      'demo-admin-pass'
-    );
-  }
   return makeEnvironmentProviders([
-    { provide: InMemoryStore, useValue: store },
-    { provide: AuthBackend, useValue: auth },
-    { provide: EventBackend, useFactory: () => new InMemoryEventBackend(store) }
+    { provide: FIREBASE, useFactory: () => createFirebase(environment) },
+    { provide: AuthBackend, useClass: FirebaseAuthBackend },
+    { provide: EventBackend, useClass: FirebaseEventBackend }
   ]);
 }

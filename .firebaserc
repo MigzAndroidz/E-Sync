@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "demo-esync",
+    "prod": "REPLACE_WITH_YOUR_FIREBASE_PROJECT_ID"
+  }
+}

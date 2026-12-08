@@ -1,5 +1,5 @@
 import { BehaviorSubject } from 'rxjs';
-import { AppUser, EsyncEvent, Registration } from '../../models';
+import { AppUser, EsyncEvent, Registration } from '../../app/core/models';
 
 export interface StoredAccount {
   user: AppUser;
@@ -16,7 +16,7 @@ export interface InMemoryState {
 const EMPTY: InMemoryState = { accounts: [], events: [], registrations: [], sessionUid: null };
 
 /**
- * Tiny reactive store backing the in-memory backends (unit tests / offline demo).
+ * Tiny reactive store backing the in-memory backends (unit tests only).
  * NOT a security boundary — the real backend is Firebase (see FirebaseAuthBackend).
  */
 export class InMemoryStore {

@@ -10,7 +10,15 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "lint": "ng lint",
-    "test:watch": "ng test"
+    "test:watch": "ng test",
+    "emulators": "npm --prefix functions run build && npx -y firebase-tools@15 emulators:start --project demo-esync",
+    "seed:emulator": "npm --prefix functions run seed:emulator",
+    "functions:build": "npm --prefix functions run build",
+    "functions:test": "npm --prefix functions test",
+    "test:rules": "npm --prefix functions run test:rules",
+    "deploy:rules": "npx -y firebase-tools@15 deploy --only firestore:rules,firestore:indexes,storage --project prod",
+    "deploy:functions": "npx -y firebase-tools@15 deploy --only functions --project prod",
+    "deploy:hosting": "npm run build && npx -y firebase-tools@15 deploy --only hosting --project prod"
   },
   "private": true,
   "dependencies": {
@@ -28,6 +36,7 @@
     "@capacitor/keyboard": "8.0.6",
     "@capacitor/status-bar": "8.0.4",
     "@ionic/angular": "^9.0.0",
+    "firebase": "^13.4.0",
     "ionicons": "^8.1.0",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
