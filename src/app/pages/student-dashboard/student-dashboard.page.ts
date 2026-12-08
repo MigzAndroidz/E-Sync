@@ -1,60 +1,83 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import QRCode from 'qrcode';
 import {
   IonBadge,
   IonButton,
+  IonButtons,
   IonContent,
+  IonHeader,
   IonIcon,
+  IonModal,
   IonRippleEffect,
+  IonTitle,
+  IonToolbar,
   ToastController,
+  ViewWillEnter,
   ViewWillLeave
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  addCircleOutline,
+  alertCircleOutline,
   calendarOutline,
+  cameraOutline,
+  checkmarkCircleOutline,
   chevronForwardOutline,
+  closeCircleOutline,
+  closeOutline,
   cloudOfflineOutline,
   locationOutline,
   logOutOutline,
   personOutline,
   qrCodeOutline,
   schoolOutline,
+  searchOutline,
   shieldCheckmarkOutline,
   timeOutline,
+  trashOutline,
   trophyOutline,
   wifiOutline
 } from 'ionicons/icons';
 import { AuthService, SafeUser } from '../../services/auth';
-
-type EventStatus = 'Registered' | 'Checked-in' | 'Pending';
-
-interface MockStudentEvent {
-  name: string;
-  status: EventStatus;
-}
-
-interface MockEventSchedule {
-  title: string;
-  date: string;
-  time: string;
-  venue: string;
-}
+import {
+  EventRegistration,
+  EventService,
+  ITlympicsEvent,
+  StudentScheduleItem
+} from '../../services/event.service';
+import { compressImageFileToDataUrl } from '../../utils/image-compress.util';
 
 @Component({
   selector: 'app-student-dashboard',
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     IonBadge,
     IonButton,
+    IonButtons,
     IonContent,
+    IonHeader,
     IonIcon,
-    IonRippleEffect
+    IonModal,
+    IonRippleEffect,
+    IonTitle,
+    IonToolbar
   ],
   template: `
     <ion-content class="dashboard-content">
-      <div class="dashboard-wrapper">
+      <div class="dashboard-wrapper ion-safe-area-top">
         <div class="dashboard-container">
 
           <!-- Top Header -->
@@ -86,15 +109,45 @@ interface MockEventSchedule {
             <p class="welcome-subtitle">E-Sync • ITlympics Official Registration Portal</p>
           </header>
 
-          <!-- Student Profile Card -->
+          <!-- Student Profile Card with Avatar Upload -->
           <section class="profile-card" aria-label="Participant profile">
             <div class="profile-info">
-              <div class="avatar-circle" aria-hidden="true">
-                <ion-icon name="person-outline"></ion-icon>
+              <div class="esync-avatar-wrap">
+                <button
+                  type="button"
+                  class="esync-avatar-btn"
+                  aria-label="Upload profile picture"
+                  (click)="triggerAvatarPicker()">
+                  @if (user?.avatarUrl) {
+                    <img [src]="user.avatarUrl" alt="Student profile photo" class="esync-avatar-img" />
+                  } @else {
+                    <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+                  }
+                  <span class="esync-avatar-cam" aria-hidden="true">
+                    <ion-icon name="camera-outline"></ion-icon>
+                  </span>
+                </button>
+                <input
+                  #avatarFileInput
+                  type="file"
+                  accept="image/*"
+                  class="esync-hidden-file"
+                  (change)="onAvatarSelected($event)" />
               </div>
+
               <div class="profile-text">
                 <h2>{{ user?.firstName }} {{ user?.lastName }}</h2>
-                <p>{{ user?.email }}</p>
+                <p>{{ user?.email }}@if (user?.studentNumber) { • {{ user.studentNumber }} }</p>
+                <div class="esync-avatar-actions">
+                  <button type="button" class="esync-photo-action-btn" (click)="triggerAvatarPicker()">
+                    {{ user?.avatarUrl ? 'Change Photo' : 'Upload Photo' }}
+                  </button>
+                  @if (user?.avatarUrl) {
+                    <button type="button" class="esync-photo-action-btn danger" (click)="removeAvatar()">
+                      Remove
+                    </button>
+                  }
+                </div>
               </div>
             </div>
             <div class="reg-status">
@@ -103,7 +156,7 @@ interface MockEventSchedule {
             </div>
           </section>
 
-          <!-- Hero Card: Participant Pass -->
+          <!-- Hero Card: Participant Pass with Real Scannable QR Code -->
           <div
             class="hero-pass-card ion-activatable"
             role="button"
@@ -123,7 +176,7 @@ interface MockEventSchedule {
                 <div>
                   <span class="hero-eyebrow">Official Event Credential</span>
                   <h3>Participant Pass</h3>
-                  <p class="badge-id-text">Badge ID: <strong>{{ user?.id || 'VITS-2026' }}</strong></p>
+                  <p class="badge-id-text">Badge ID: <strong>{{ badgeId }}</strong></p>
                 </div>
               </div>
               <ion-icon
@@ -134,18 +187,22 @@ interface MockEventSchedule {
               </ion-icon>
             </div>
 
-            <!-- TODO: Replace with dedicated QR generator component bound to user?.id -->
             <div class="qr-slot-placeholder" [class.expanded]="isQrExpanded">
-              <div class="qr-frame" aria-hidden="true">
-                <ion-icon name="qr-code-outline" class="qr-placeholder-icon"></ion-icon>
+              <div class="qr-frame">
+                @if (qrCodeDataUrl) {
+                  <img
+                    [src]="qrCodeDataUrl"
+                    [alt]="'Scannable QR Code for Badge ' + badgeId"
+                    class="qr-code-img" />
+                } @else {
+                  <ion-icon name="qr-code-outline" class="qr-placeholder-icon" aria-hidden="true"></ion-icon>
+                }
               </div>
               <div class="qr-slot-meta">
                 <span class="qr-slot-title">
-                  {{ isQrExpanded ? 'Participant QR Pass Ready' : 'QR Code Slot' }}
+                  {{ isQrExpanded ? 'Scan at Gate Check-in' : 'Live Scannable Pass' }}
                 </span>
-                <span class="qr-slot-sub">
-                  ID: {{ user?.id || 'VITS-2026' }}
-                </span>
+                <span class="qr-slot-sub">ID: {{ badgeId }}</span>
               </div>
             </div>
 
@@ -160,43 +217,65 @@ interface MockEventSchedule {
 
           <!-- Interactive Feature Cards -->
           <div class="cards-grid">
-            <!-- My Events (Mock UI data until event API is connected) -->
-            <button
-              type="button"
-              class="feature-card ion-activatable"
-              (click)="onCardTap('My Events')">
-              <ion-ripple-effect></ion-ripple-effect>
+            <!-- My Events (Live from EventService) -->
+            <section class="feature-card" aria-label="My Registered Events">
               <div class="card-header-row">
                 <div class="card-title-wrap">
                   <div class="card-icon" aria-hidden="true">
                     <ion-icon name="trophy-outline"></ion-icon>
                   </div>
-                  <h4>My Events</h4>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="card-chevron" aria-hidden="true"></ion-icon>
-              </div>
-
-              <div class="events-list">
-                @for (evt of mockEvents; track evt.name) {
-                  <div class="event-chip-row">
-                    <span class="event-name">{{ evt.name }}</span>
-                    <ion-badge
-                      class="status-badge"
-                      [class.status-checked]="evt.status === 'Checked-in'"
-                      [class.status-registered]="evt.status === 'Registered'"
-                      [class.status-pending]="evt.status === 'Pending'">
-                      {{ evt.status }}
-                    </ion-badge>
+                  <div>
+                    <h4>My Events</h4>
+                    <span class="schedule-subtitle">
+                      {{ scheduleItems.length }} active {{ scheduleItems.length === 1 ? 'registration' : 'registrations' }}
+                    </span>
                   </div>
-                }
+                </div>
+                <button
+                  type="button"
+                  class="register-events-cta"
+                  (click)="openRegisterModal()">
+                  <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>
+                  <span>+ Register for Events</span>
+                </button>
               </div>
-            </button>
 
-            <!-- Event Schedule (Structured placeholder layout) -->
+              @if (scheduleItems.length === 0) {
+                <div class="esync-empty-state">
+                  <ion-icon name="trophy-outline" class="empty-icon" aria-hidden="true"></ion-icon>
+                  <p class="empty-copy">You haven't registered for any events yet</p>
+                  <button
+                    type="button"
+                    class="empty-cta-btn"
+                    (click)="openRegisterModal()">
+                    + Register for Events
+                  </button>
+                </div>
+              } @else {
+                <div class="events-list">
+                  @for (item of scheduleItems; track item.registration.id) {
+                    <div class="event-chip-row">
+                      <div class="event-row-info">
+                        <span class="event-name">{{ item.event.title }}</span>
+                        <span class="event-sub-meta">{{ item.event.category }} • {{ formatDateLabel(item.event.date) }}</span>
+                      </div>
+                      <ion-badge
+                        class="esync-status-badge"
+                        [class.status-checked]="item.registration.status === 'Checked-in'"
+                        [class.status-registered]="item.registration.status === 'Registered'">
+                        {{ item.registration.status }}
+                      </ion-badge>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            <!-- Event Schedule (Dynamic from registered events; opens full timetable modal) -->
             <button
               type="button"
-              class="feature-card ion-activatable"
-              (click)="onCardTap('Event Schedule')">
+              class="feature-card tappable-card ion-activatable"
+              (click)="openScheduleModal()">
               <ion-ripple-effect></ion-ripple-effect>
               <div class="card-header-row">
                 <div class="card-title-wrap">
@@ -205,29 +284,47 @@ interface MockEventSchedule {
                   </div>
                   <div>
                     <h4>Event Schedule</h4>
-                    <span class="schedule-subtitle">{{ mockSchedule.title }}</span>
+                    <span class="schedule-subtitle">
+                      @if (scheduleItems.length > 0) {
+                        Next: {{ scheduleItems[0].event.title }}
+                      } @else {
+                        Personal ITlympics Timetable
+                      }
+                    </span>
                   </div>
                 </div>
                 <ion-icon name="chevron-forward-outline" class="card-chevron" aria-hidden="true"></ion-icon>
               </div>
 
-              <div class="schedule-meta-grid">
-                <div class="schedule-meta-row">
-                  <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
-                  <span class="meta-label">Date:</span>
-                  <span class="meta-value">{{ mockSchedule.date }}</span>
+              @if (scheduleItems.length === 0) {
+                <p class="schedule-empty-note">
+                  Register for an event to view your dates, times, and venues here.
+                </p>
+              } @else {
+                @if (hasAnyScheduleConflict) {
+                  <div class="esync-conflict-banner">
+                    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                    <span>Schedule overlap detected — tap to review timetable</span>
+                  </div>
+                }
+                <div class="esync-meta-grid">
+                  <div class="esync-meta-row">
+                    <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                    <span class="esync-meta-label">Date:</span>
+                    <span class="esync-meta-value">{{ formatDateLabel(scheduleItems[0].event.date) }}</span>
+                  </div>
+                  <div class="esync-meta-row">
+                    <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                    <span class="esync-meta-label">Time:</span>
+                    <span class="esync-meta-value">{{ scheduleItems[0].event.time }}</span>
+                  </div>
+                  <div class="esync-meta-row">
+                    <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                    <span class="esync-meta-label">Venue:</span>
+                    <span class="esync-meta-value">{{ scheduleItems[0].event.venue }}</span>
+                  </div>
                 </div>
-                <div class="schedule-meta-row">
-                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-                  <span class="meta-label">Time:</span>
-                  <span class="meta-value">{{ mockSchedule.time }}</span>
-                </div>
-                <div class="schedule-meta-row">
-                  <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
-                  <span class="meta-label">Venue:</span>
-                  <span class="meta-value">{{ mockSchedule.venue }}</span>
-                </div>
-              </div>
+              }
             </button>
           </div>
 
@@ -239,6 +336,209 @@ interface MockEventSchedule {
 
         </div>
       </div>
+
+      <!-- ================================================================ -->
+      <!-- MODAL 1: SEARCHABLE 15+ OFFICIAL ITLYMPICS EVENTS CATALOG -->
+      <!-- ================================================================ -->
+      <ion-modal
+        [isOpen]="isRegisterModalOpen"
+        cssClass="esync-modal"
+        (didDismiss)="closeRegisterModal()">
+        <ng-template>
+          <ion-header>
+            <ion-toolbar class="esync-modal-toolbar">
+              <ion-title>ITlympics Events ({{ availableEvents.length }})</ion-title>
+              <ion-buttons slot="end">
+                <ion-button (click)="closeRegisterModal()" aria-label="Close event registration modal">
+                  <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+                </ion-button>
+              </ion-buttons>
+            </ion-toolbar>
+          </ion-header>
+
+          <ion-content class="esync-modal-content">
+            <div class="esync-modal-body">
+              <!-- Search & Category Filter -->
+              <div class="esync-modal-card">
+                <div class="catalog-search-box">
+                  <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                  <input
+                    type="text"
+                    class="catalog-search-input"
+                    [(ngModel)]="eventSearchQuery"
+                    placeholder="Search events, venues, or categories..." />
+                </div>
+                <div class="category-filter-row">
+                  @for (cat of eventCategories; track cat) {
+                    <button
+                      type="button"
+                      class="filter-chip-btn"
+                      [class.active]="selectedCategory === cat"
+                      (click)="selectedCategory = cat">
+                      {{ cat }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (filteredEvents.length === 0) {
+                <div class="esync-empty-state">
+                  <p class="empty-copy">No events match "{{ eventSearchQuery }}".</p>
+                </div>
+              }
+
+              @for (evt of filteredEvents; track evt.id) {
+                <div class="esync-modal-card">
+                  <div class="esync-modal-card-top">
+                    <div>
+                      <span class="esync-category-chip">{{ evt.category }}</span>
+                      <h3 class="esync-modal-event-title">{{ evt.title }}</h3>
+                    </div>
+                    <span
+                      class="esync-slots-pill"
+                      [class.slots-low]="getRemainingSlots(evt.id) <= 5">
+                      {{ getRemainingSlots(evt.id) }} / {{ evt.capacity }} slots left
+                    </span>
+                  </div>
+
+                  @if (evt.description) {
+                    <p class="event-desc">{{ evt.description }}</p>
+                  }
+
+                  <div class="esync-meta-grid">
+                    <div class="esync-meta-row">
+                      <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                      <span class="esync-meta-value">{{ formatDateLabel(evt.date) }}</span>
+                    </div>
+                    <div class="esync-meta-row">
+                      <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                      <span class="esync-meta-value">{{ evt.time }}</span>
+                    </div>
+                    <div class="esync-meta-row">
+                      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                      <span class="esync-meta-value">{{ evt.venue }}</span>
+                    </div>
+                  </div>
+
+                  <div class="modal-card-actions">
+                    @if (isRegisteredFor(evt.id)) {
+                      <button
+                        type="button"
+                        class="modal-action-btn cancel-btn"
+                        [disabled]="getRegistrationStatus(evt.id) === 'Checked-in'"
+                        (click)="onToggleRegistration(evt)">
+                        <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
+                        <span>
+                          {{
+                            getRegistrationStatus(evt.id) === 'Checked-in'
+                              ? 'Checked-in (Locked)'
+                              : 'Cancel Registration'
+                          }}
+                        </span>
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="modal-action-btn register-btn"
+                        [disabled]="getRemainingSlots(evt.id) <= 0"
+                        (click)="onToggleRegistration(evt)">
+                        <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                        <span>
+                          {{ getRemainingSlots(evt.id) <= 0 ? 'Event Full' : 'Register' }}
+                        </span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </ion-content>
+        </ng-template>
+      </ion-modal>
+
+      <!-- ================================================================ -->
+      <!-- MODAL 2: CHRONOLOGICAL EVENT SCHEDULE TIMETABLE -->
+      <!-- ================================================================ -->
+      <ion-modal
+        [isOpen]="isScheduleModalOpen"
+        cssClass="esync-modal"
+        (didDismiss)="closeScheduleModal()">
+        <ng-template>
+          <ion-header>
+            <ion-toolbar class="esync-modal-toolbar">
+              <ion-title>My Event Schedule</ion-title>
+              <ion-buttons slot="end">
+                <ion-button (click)="closeScheduleModal()" aria-label="Close schedule modal">
+                  <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+                </ion-button>
+              </ion-buttons>
+            </ion-toolbar>
+          </ion-header>
+
+          <ion-content class="esync-modal-content">
+            <div class="esync-modal-body">
+              @if (scheduleItems.length === 0) {
+                <div class="esync-empty-state">
+                  <ion-icon name="calendar-outline" class="empty-icon" aria-hidden="true"></ion-icon>
+                  <p class="empty-copy">You haven't registered for any events yet</p>
+                  <button
+                    type="button"
+                    class="empty-cta-btn"
+                    (click)="closeScheduleModal(); openRegisterModal()">
+                    + Register for Events
+                  </button>
+                </div>
+              } @else {
+                <p class="esync-modal-lead">
+                  Chronological timetable of your registered ITlympics events.
+                </p>
+
+                @for (item of scheduleItems; track item.registration.id) {
+                  <div class="esync-modal-card" [class.conflict-card]="item.hasConflict">
+                    <div class="esync-modal-card-top">
+                      <div>
+                        <span class="esync-category-chip">{{ item.event.category }}</span>
+                        <h3 class="esync-modal-event-title">{{ item.event.title }}</h3>
+                      </div>
+                      <ion-badge
+                        class="esync-status-badge"
+                        [class.status-checked]="item.registration.status === 'Checked-in'"
+                        [class.status-registered]="item.registration.status === 'Registered'">
+                        {{ item.registration.status }}
+                      </ion-badge>
+                    </div>
+
+                    <div class="esync-meta-grid">
+                      <div class="esync-meta-row">
+                        <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                        <span class="esync-meta-label">Date:</span>
+                        <span class="esync-meta-value">{{ formatDateLabel(item.event.date) }}</span>
+                      </div>
+                      <div class="esync-meta-row">
+                        <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                        <span class="esync-meta-label">Time:</span>
+                        <span class="esync-meta-value">{{ item.event.time }}</span>
+                      </div>
+                      <div class="esync-meta-row">
+                        <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                        <span class="esync-meta-label">Venue:</span>
+                        <span class="esync-meta-value">{{ item.event.venue }}</span>
+                      </div>
+                    </div>
+
+                    @if (item.hasConflict) {
+                      <div class="esync-conflict-banner">
+                        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                        <span>Time conflict with: {{ item.conflictWithTitles.join(', ') }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </ion-content>
+        </ng-template>
+      </ion-modal>
     </ion-content>
   `,
   styles: [`
@@ -286,7 +586,6 @@ interface MockEventSchedule {
       }
     }
 
-    /* Header & Safe-area-protected Logo */
     .dash-header {
       text-align: center;
       margin-bottom: var(--esync-space-5);
@@ -314,7 +613,6 @@ interface MockEventSchedule {
       border-radius: var(--esync-radius-pill);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.3px;
       min-height: 28px;
     }
 
@@ -325,19 +623,15 @@ interface MockEventSchedule {
       text-transform: uppercase;
     }
 
-    .sync-pill {
-      border: 1px solid var(--esync-border-subtle);
-    }
-
     .sync-pill.online {
       background: var(--esync-success-soft);
-      border-color: rgba(74, 222, 128, 0.4);
+      border: 1px solid rgba(74, 222, 128, 0.4);
       color: #86efac;
     }
 
     .sync-pill.offline {
       background: var(--esync-warning-soft);
-      border-color: var(--esync-orange-border);
+      border: 1px solid var(--esync-orange-border);
       color: #ffbe7b;
     }
 
@@ -351,8 +645,6 @@ interface MockEventSchedule {
     .logo-badge {
       width: 76px;
       height: 76px;
-      min-width: 76px;
-      min-height: 76px;
       border-radius: 50%;
       border: 2px solid var(--esync-orange-500);
       box-shadow: 0 4px 16px rgba(242, 140, 40, 0.35);
@@ -376,7 +668,6 @@ interface MockEventSchedule {
       font-weight: 800;
       color: var(--esync-text-primary);
       margin: 0 0 var(--esync-space-1) 0;
-      line-height: 1.25;
     }
 
     .welcome-subtitle {
@@ -385,7 +676,6 @@ interface MockEventSchedule {
       margin: 0;
     }
 
-    /* Student Profile Card */
     .profile-card {
       background: var(--esync-navy-surface);
       border: 1px solid var(--esync-border-subtle);
@@ -396,26 +686,14 @@ interface MockEventSchedule {
 
     .profile-info {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: var(--esync-space-3);
       margin-bottom: var(--esync-space-3);
     }
 
-    .avatar-circle {
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      border-radius: 50%;
-      background: var(--esync-orange-500);
-      color: var(--esync-text-on-orange);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-    }
-
     .profile-text {
       min-width: 0;
+      flex: 1;
     }
 
     .profile-text h2 {
@@ -442,7 +720,6 @@ interface MockEventSchedule {
       border-top: 1px solid var(--esync-border-subtle);
     }
 
-    /* Hero Card: Participant Pass */
     .hero-pass-card {
       position: relative;
       overflow: hidden;
@@ -455,15 +732,6 @@ interface MockEventSchedule {
       flex-direction: column;
       gap: var(--esync-space-4);
       cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .hero-pass-card:hover {
-      border-color: var(--esync-orange-500);
-    }
-
-    .hero-pass-card:active {
-      transform: scale(0.99);
     }
 
     .hero-card-top {
@@ -510,7 +778,6 @@ interface MockEventSchedule {
       border-radius: var(--esync-radius-inner);
       border: 1.5px dashed rgba(242, 140, 40, 0.55);
       background: rgba(11, 25, 48, 0.68);
-      transition: all 0.22s ease;
     }
 
     .qr-slot-placeholder.expanded {
@@ -522,31 +789,35 @@ interface MockEventSchedule {
     }
 
     .qr-frame {
-      width: 56px;
-      height: 56px;
-      min-width: 56px;
+      width: 68px;
+      height: 68px;
+      min-width: 68px;
+      padding: 4px;
       border-radius: var(--esync-radius-control);
       background: #ffffff;
       color: var(--esync-navy-950);
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: width 0.22s ease, height 0.22s ease;
+      box-sizing: border-box;
     }
 
     .qr-slot-placeholder.expanded .qr-frame {
-      width: 132px;
-      height: 132px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      width: 180px;
+      height: 180px;
+      padding: 8px;
+    }
+
+    .qr-code-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
     }
 
     .qr-placeholder-icon {
-      font-size: 36px;
+      font-size: 40px;
       color: var(--esync-navy-950);
-    }
-
-    .qr-slot-placeholder.expanded .qr-placeholder-icon {
-      font-size: 88px;
     }
 
     .qr-slot-meta {
@@ -582,19 +853,8 @@ interface MockEventSchedule {
       gap: var(--esync-space-2);
       cursor: pointer;
       padding: 0 var(--esync-space-4);
-      box-shadow: 0 6px 16px rgba(242, 140, 40, 0.3);
-      transition: background 0.2s ease, transform 0.15s ease;
     }
 
-    .show-qr-btn:hover {
-      background: var(--esync-orange-600);
-    }
-
-    .show-qr-btn:active {
-      transform: scale(0.99);
-    }
-
-    /* Tappable Feature Cards */
     .cards-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -606,7 +866,6 @@ interface MockEventSchedule {
       position: relative;
       overflow: hidden;
       width: 100%;
-      min-height: var(--esync-touch-min);
       text-align: left;
       background: var(--esync-navy-surface);
       border: 1px solid var(--esync-border-subtle);
@@ -615,17 +874,15 @@ interface MockEventSchedule {
       display: flex;
       flex-direction: column;
       gap: var(--esync-space-3);
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     }
 
-    .feature-card:hover {
+    .tappable-card {
+      cursor: pointer;
+    }
+
+    .tappable-card:hover {
       background: var(--esync-navy-surface-hover);
       border-color: var(--esync-border-card);
-    }
-
-    .feature-card:active {
-      transform: scale(0.99);
     }
 
     .card-header-row {
@@ -633,7 +890,8 @@ interface MockEventSchedule {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--esync-space-3);
+      gap: var(--esync-space-2);
+      flex-wrap: wrap;
     }
 
     .card-title-wrap {
@@ -676,6 +934,44 @@ interface MockEventSchedule {
       margin-top: 2px;
     }
 
+    .register-events-cta {
+      min-height: var(--esync-touch-min);
+      padding: 0 var(--esync-space-3);
+      border-radius: var(--esync-radius-pill);
+      border: 1px solid var(--esync-orange-500);
+      background: var(--esync-orange-500);
+      color: var(--esync-text-on-orange);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--esync-space-1);
+      cursor: pointer;
+    }
+
+    .empty-icon {
+      font-size: 28px;
+      color: var(--esync-orange-500);
+    }
+
+    .empty-copy {
+      margin: 0;
+      font-weight: 600;
+      color: var(--esync-text-secondary);
+    }
+
+    .empty-cta-btn {
+      min-height: var(--esync-touch-min);
+      padding: 0 var(--esync-space-4);
+      border-radius: var(--esync-radius-pill);
+      border: 1.5px solid var(--esync-orange-500);
+      background: var(--esync-orange-soft);
+      color: #ffbe7b;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .card-chevron {
       font-size: 20px;
       color: var(--esync-text-secondary);
@@ -687,7 +983,6 @@ interface MockEventSchedule {
       transform: rotate(90deg);
     }
 
-    /* My Events Rows & Status Badges */
     .events-list {
       width: 100%;
       display: flex;
@@ -706,73 +1001,123 @@ interface MockEventSchedule {
       border-radius: var(--esync-radius-control);
     }
 
+    .event-row-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
     .event-name {
       color: var(--esync-text-primary);
       font-size: 13.5px;
       font-weight: 600;
     }
 
-    .status-badge {
-      padding: var(--esync-space-1) var(--esync-space-2);
-      border-radius: var(--esync-radius-pill);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
+    .event-sub-meta {
+      color: var(--esync-text-muted);
+      font-size: 11.5px;
+      margin-top: 2px;
     }
 
-    .status-badge.status-checked {
-      --background: var(--esync-success-soft);
-      --color: #86efac;
-      border: 1px solid rgba(74, 222, 128, 0.4);
-    }
-
-    .status-badge.status-registered {
-      --background: var(--esync-info-soft);
-      --color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-    }
-
-    .status-badge.status-pending {
-      --background: var(--esync-warning-soft);
-      --color: #ffbe7b;
-      border: 1px solid var(--esync-orange-border);
-    }
-
-    /* Event Schedule Structured Layout */
-    .schedule-meta-grid {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: var(--esync-space-2);
-      padding-top: var(--esync-space-1);
-    }
-
-    .schedule-meta-row {
-      display: flex;
-      align-items: center;
-      gap: var(--esync-space-2);
+    .schedule-empty-note {
+      margin: 0;
       font-size: 13px;
       color: var(--esync-text-secondary);
     }
 
-    .schedule-meta-row ion-icon {
-      font-size: 16px;
+    .catalog-search-box {
+      display: flex;
+      align-items: center;
+      gap: var(--esync-space-2);
+      padding: 0 var(--esync-space-3);
+      min-height: var(--esync-touch-min);
+      border-radius: var(--esync-radius-control);
+      background: rgba(11, 25, 48, 0.85);
+      border: 1px solid var(--esync-border-card);
       color: var(--esync-orange-500);
-      flex-shrink: 0;
     }
 
-    .meta-label {
-      color: var(--esync-text-muted);
-      font-weight: 600;
-      min-width: 48px;
-    }
-
-    .meta-value {
+    .catalog-search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
       color: var(--esync-text-primary);
-      font-weight: 500;
+      font-size: 14px;
+      outline: none;
     }
 
-    /* Sign Out Button */
+    .category-filter-row {
+      display: flex;
+      gap: var(--esync-space-2);
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .filter-chip-btn {
+      min-height: 34px;
+      padding: 4px var(--esync-space-3);
+      border-radius: var(--esync-radius-pill);
+      border: 1px solid var(--esync-border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--esync-text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .filter-chip-btn.active {
+      background: var(--esync-orange-500);
+      border-color: var(--esync-orange-500);
+      color: var(--esync-text-on-orange);
+      font-weight: 700;
+    }
+
+    .event-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--esync-text-secondary);
+    }
+
+    .modal-card-actions {
+      padding-top: var(--esync-space-2);
+    }
+
+    .modal-action-btn {
+      width: 100%;
+      min-height: var(--esync-touch-min);
+      border-radius: var(--esync-radius-pill);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--esync-space-2);
+      cursor: pointer;
+    }
+
+    .register-btn {
+      background: var(--esync-orange-500);
+      border: 1px solid var(--esync-orange-500);
+      color: var(--esync-text-on-orange);
+    }
+
+    .cancel-btn {
+      background: rgba(255, 117, 137, 0.14);
+      border: 1px solid var(--esync-danger-border);
+      color: #ffb3bf;
+    }
+
+    .modal-action-btn[disabled] {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .conflict-card {
+      border-color: var(--esync-danger-border);
+    }
+
     .signout-btn {
       --color: var(--esync-danger);
       --border-color: var(--esync-danger-border);
@@ -784,61 +1129,121 @@ interface MockEventSchedule {
     }
   `]
 })
-export class StudentDashboardPage implements OnInit, OnDestroy, ViewWillLeave {
+export class StudentDashboardPage implements OnInit, OnDestroy, ViewWillEnter, ViewWillLeave {
+  @ViewChild('avatarFileInput') avatarFileInput?: ElementRef<HTMLInputElement>;
+
   user: SafeUser | null = null;
   isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
   isQrExpanded = false;
+  qrCodeDataUrl = '';
 
-  // MOCK DATA: UI-only event list until backend event registration API is wired
-  readonly mockEvents: MockStudentEvent[] = [
-    { name: 'Web Development', status: 'Checked-in' },
-    { name: 'Mobile App Dev', status: 'Registered' },
-    { name: 'Quiz Bee', status: 'Pending' }
-  ];
+  isRegisterModalOpen = false;
+  isScheduleModalOpen = false;
 
-  // MOCK DATA: UI-only schedule details until event schedule API is wired
-  readonly mockSchedule: MockEventSchedule = {
-    title: 'ITlympics Finals',
-    date: 'Date TBD (Placeholder)',
-    time: '08:00 AM – 05:00 PM',
-    venue: 'Valenzuela City (Venue TBD)'
-  };
+  eventSearchQuery = '';
+  selectedCategory = 'All';
+
+  availableEvents: ITlympicsEvent[] = [];
+  myRegistrations: EventRegistration[] = [];
+  scheduleItems: StudentScheduleItem[] = [];
+
+  private readonly subs = new Subscription();
 
   private readonly handleOnline = () => {
     this.isOnline = true;
+    this.cdr.markForCheck();
   };
 
   private readonly handleOffline = () => {
     this.isOnline = false;
+    this.cdr.markForCheck();
   };
 
   constructor(
     private authService: AuthService,
+    private eventService: EventService,
     private router: Router,
-    private toastCtrl: ToastController
+    private toastCtrl: ToastController,
+    private cdr: ChangeDetectorRef
   ) {
     addIcons({
+      addCircleOutline,
+      alertCircleOutline,
       calendarOutline,
+      cameraOutline,
+      checkmarkCircleOutline,
       chevronForwardOutline,
+      closeCircleOutline,
+      closeOutline,
       cloudOfflineOutline,
       locationOutline,
       logOutOutline,
       personOutline,
       qrCodeOutline,
       schoolOutline,
+      searchOutline,
       shieldCheckmarkOutline,
       timeOutline,
+      trashOutline,
       trophyOutline,
       wifiOutline
     });
   }
 
+  get badgeId(): string {
+    return this.user?.id || 'VITS-2026';
+  }
+
+  get eventCategories(): string[] {
+    const set = new Set(this.availableEvents.map((e) => e.category));
+    return ['All', ...Array.from(set)];
+  }
+
+  get filteredEvents(): ITlympicsEvent[] {
+    const q = this.eventSearchQuery.trim().toLowerCase();
+    return this.availableEvents.filter((evt) => {
+      if (this.selectedCategory !== 'All' && evt.category !== this.selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        evt.title.toLowerCase().includes(q) ||
+        evt.category.toLowerCase().includes(q) ||
+        evt.venue.toLowerCase().includes(q) ||
+        evt.description.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  get hasAnyScheduleConflict(): boolean {
+    return this.scheduleItems.some((item) => item.hasConflict);
+  }
+
   ngOnInit(): void {
-    this.user = this.authService.currentUserValue;
-    if (!this.user) {
-      this.router.navigate(['/home']);
-      return;
-    }
+    this.hydrateUserAndSync();
+
+    this.subs.add(
+      this.authService.currentUser$.subscribe((user) => {
+        if (user) {
+          this.user = user;
+          void this.generateQrCode();
+          this.cdr.markForCheck();
+        }
+      })
+    );
+
+    this.subs.add(
+      this.eventService.events$.subscribe((events) => {
+        this.availableEvents = events;
+        this.refreshStudentSchedule();
+      })
+    );
+
+    this.subs.add(
+      this.eventService.registrations$.subscribe(() => {
+        this.refreshStudentSchedule();
+      })
+    );
 
     if (typeof window !== 'undefined') {
       this.isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -847,15 +1252,94 @@ export class StudentDashboardPage implements OnInit, OnDestroy, ViewWillLeave {
     }
   }
 
+  ionViewWillEnter(): void {
+    this.hydrateUserAndSync();
+  }
+
+  ionViewWillLeave(): void {
+    (document.activeElement as HTMLElement)?.blur();
+  }
+
   ngOnDestroy(): void {
+    this.subs.unsubscribe();
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.handleOnline);
       window.removeEventListener('offline', this.handleOffline);
     }
   }
 
-  ionViewWillLeave(): void {
-    (document.activeElement as HTMLElement)?.blur();
+  private hydrateUserAndSync(): void {
+    this.user = this.authService.restoreSession() ?? this.authService.currentUserValue;
+    if (!this.user) {
+      this.router.navigateByUrl('/home');
+      return;
+    }
+    void this.generateQrCode();
+    this.refreshStudentSchedule();
+  }
+
+  async generateQrCode(): Promise<void> {
+    try {
+      this.qrCodeDataUrl = await QRCode.toDataURL(this.badgeId, {
+        width: 220,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: '#0B1930',
+          light: '#FFFFFF'
+        }
+      });
+      this.cdr.markForCheck();
+    } catch {
+      this.qrCodeDataUrl = '';
+    }
+  }
+
+  triggerAvatarPicker(): void {
+    this.avatarFileInput?.nativeElement?.click();
+  }
+
+  async onAvatarSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.user) return;
+
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, 256, 0.82);
+      const updated = this.authService.updateUserAvatar(dataUrl);
+      if (updated) {
+        this.user = updated;
+        this.eventService.syncStudentAvatar(updated.id, dataUrl);
+        this.cdr.markForCheck();
+        await this.presentToast('Profile photo updated across session and rosters.', 'success');
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to upload photo.';
+      await this.presentToast(message, 'warning');
+    }
+  }
+
+  async removeAvatar(): Promise<void> {
+    if (!this.user) return;
+    const updated = this.authService.updateUserAvatar(undefined);
+    if (updated) {
+      this.user = updated;
+      this.eventService.syncStudentAvatar(updated.id, undefined);
+      this.cdr.markForCheck();
+      await this.presentToast('Profile photo reset to default icon.', 'warning');
+    }
+  }
+
+  private refreshStudentSchedule(): void {
+    if (!this.user) {
+      this.myRegistrations = [];
+      this.scheduleItems = [];
+      return;
+    }
+    this.myRegistrations = this.eventService.getRegistrationsForStudent(this.user.id);
+    this.scheduleItems = this.eventService.buildStudentSchedule(this.user.id);
+    this.cdr.markForCheck();
   }
 
   toggleQrCode(): void {
@@ -867,31 +1351,79 @@ export class StudentDashboardPage implements OnInit, OnDestroy, ViewWillLeave {
     this.toggleQrCode();
   }
 
-  async onCardTap(cardTitle: string): Promise<void> {
-    const toast = await this.toastCtrl.create({
-      message: `${cardTitle} details view coming soon.`,
-      duration: 1800,
-      position: 'bottom',
-      color: 'medium'
-    });
-    await toast.present();
+  openRegisterModal(): void {
+    this.isRegisterModalOpen = true;
   }
 
-  onImgError(event: any): void {
-    event.target.src = 'assets/logo.jpg';
+  closeRegisterModal(): void {
+    this.isRegisterModalOpen = false;
+  }
+
+  openScheduleModal(): void {
+    this.isScheduleModalOpen = true;
+  }
+
+  closeScheduleModal(): void {
+    this.isScheduleModalOpen = false;
+  }
+
+  isRegisteredFor(eventId: string): boolean {
+    return this.user ? this.eventService.isStudentRegistered(this.user.id, eventId) : false;
+  }
+
+  getRegistrationStatus(eventId: string): 'Registered' | 'Checked-in' | null {
+    const match = this.myRegistrations.find((r) => r.eventId === eventId);
+    return match ? match.status : null;
+  }
+
+  getRemainingSlots(eventId: string): number {
+    return this.eventService.getRemainingSlots(eventId);
+  }
+
+  async onToggleRegistration(evt: ITlympicsEvent): Promise<void> {
+    if (!this.user) return;
+    const result = this.isRegisteredFor(evt.id)
+      ? this.eventService.cancelRegistration(this.user.id, evt.id)
+      : this.eventService.registerStudent(this.user, evt.id);
+
+    await this.presentToast(result.message, result.ok ? 'success' : 'warning');
+  }
+
+  formatDateLabel(isoDate: string): string {
+    const parsed = new Date(`${isoDate}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return isoDate;
+    return parsed.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  }
+
+  onImgError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img) {
+      img.src = 'assets/logo.jpg';
+    }
   }
 
   async onLogout(): Promise<void> {
     (document.activeElement as HTMLElement)?.blur();
     this.authService.logout().subscribe(async (res) => {
-      const toast = await this.toastCtrl.create({
-        message: res.message,
-        duration: 2500,
-        position: 'top',
-        color: 'warning'
-      });
-      await toast.present();
-      this.router.navigate(['/home']);
+      await this.presentToast(res.message, 'warning');
+      await this.router.navigateByUrl('/home');
     });
+  }
+
+  private async presentToast(
+    message: string,
+    color: 'success' | 'warning'
+  ): Promise<void> {
+    const toast = await this.toastCtrl.create({
+      message,
+      duration: 2100,
+      position: 'top',
+      color
+    });
+    await toast.present();
   }
 }

@@ -1,5 +1,5 @@
 <ion-content [fullscreen]="true" class="esync-canvas">
-  <div class="auth-wrapper">
+  <div class="auth-wrapper ion-safe-area-top">
 
     <!-- Top Header (Above the Glass Card) -->
     <header class="header-section">
@@ -15,287 +15,277 @@
     </header>
 
     <!-- Active Session Resume Banner (If Already Logged In) -->
-    <div *ngIf="currentUser" class="active-session-banner">
-      <span class="session-label">
-        <ion-icon name="shield-checkmark-outline"></ion-icon>
-        Logged in as {{ currentUser.firstName }} ({{ currentUser.role | uppercase }})
-      </span>
-      <div class="session-btn-row">
-        <button type="button" class="resume-pill" (click)="goToDashboard()">
-          Go to Dashboard &rarr;
-        </button>
-        <button type="button" class="signout-link" (click)="onLogout()">
-          Sign Out
-        </button>
+    @if (currentUser) {
+      <div class="active-session-banner">
+        <span class="session-label">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          Logged in as {{ currentUser.firstName }} ({{ currentUser.role | uppercase }})
+        </span>
+        <div class="session-btn-row">
+          <button type="button" class="resume-pill" (click)="goToDashboard()">
+            Go to Dashboard &rarr;
+          </button>
+          <button type="button" class="signout-link" (click)="onLogout()">
+            Sign Out
+          </button>
+        </div>
       </div>
-    </div>
+    }
 
     <!-- Frosted Glass Card -->
     <div class="glass-card">
 
-      <!-- Role Toggle Pill (Student | Admin | Officer) -->
-      <!-- TODO: Wire Officer tab to backend role authentication -->
-      <div class="role-track" role="tablist" aria-label="Account role" *ngIf="authMode === 'login'">
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="selectedTab === 'student'"
-          class="role-btn"
-          [class.active]="selectedTab === 'student'"
-          (click)="setRole('student')">
-          Student
-        </button>
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="selectedTab === 'admin'"
-          class="role-btn"
-          [class.active]="selectedTab === 'admin'"
-          (click)="setRole('admin')">
-          Admin
-        </button>
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="selectedTab === 'officer'"
-          class="role-btn"
-          [class.active]="selectedTab === 'officer'"
-          (click)="setRole('officer')">
-          Officer
-        </button>
-      </div>
+      <!-- Unified Login Heading -->
+      @if (authMode === 'login') {
+        <div class="login-card-header">
+          <h2 class="login-card-title">Sign In</h2>
+          <p class="login-card-subtitle">Enter your Student ID or VITS email to continue</p>
+        </div>
+      }
 
       <!-- Registration Header Title (Shown in Sign-Up Mode) -->
-      <div class="register-header" *ngIf="authMode === 'register'">
-        <button type="button" class="back-link-btn" (click)="setAuthMode('login')">
-          <ion-icon name="arrow-back-outline"></ion-icon>
-          <span>Back to Sign In</span>
-        </button>
-        <h2 class="register-card-title">Participant Registration</h2>
-      </div>
-
-      <!-- ================================================================ -->
-      <!-- LOGIN VIEW (Student or Admin) -->
-      <!-- ================================================================ -->
-      <form
-        *ngIf="authMode === 'login'"
-        [formGroup]="loginForm"
-        (ngSubmit)="onLogin()"
-        class="auth-form"
-        novalidate>
-
-        <!-- Identifier Input (Student ID / Email) -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(loginForm, 'identifier', loginSubmitted)">
-            <ion-icon
-              [name]="selectedTab === 'student' ? 'person-outline' : 'mail-outline'"
-              class="pill-icon"
-              aria-hidden="true">
-            </ion-icon>
-            <ion-input
-              type="text"
-              formControlName="identifier"
-              [placeholder]="selectedTab === 'admin' ? 'admin@vits.edu.ph' : selectedTab === 'officer' ? 'officer@vits.edu.ph' : '20-xxxx or email'"
-              autocomplete="username"
-              class="inner-input">
-            </ion-input>
-          </div>
-          <!-- Inline Validation Error (No ion-text) -->
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(loginForm, 'identifier', loginSubmitted)">
-            {{ selectedTab === 'admin' ? 'Admin email is required.' : selectedTab === 'officer' ? 'Officer email is required.' : 'Student ID or email is required.' }}
-          </span>
+      @if (authMode === 'register') {
+        <div class="register-header">
+          <button type="button" class="back-link-btn" (click)="setAuthMode('login')">
+            <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+            <span>Back to Sign In</span>
+          </button>
+          <h2 class="register-card-title">Participant Registration</h2>
         </div>
+      }
 
-        <!-- Password / PIN Input -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(loginForm, 'password', loginSubmitted)">
-            <ion-icon name="lock-closed-outline" class="pill-icon" aria-hidden="true"></ion-icon>
-            <ion-input
-              [type]="showLoginPassword ? 'text' : 'password'"
-              formControlName="password"
-              [placeholder]="selectedTab === 'admin' ? 'Enter admin password' : selectedTab === 'officer' ? 'Enter officer password' : 'MM/DD/YYYY or password'"
-              autocomplete="current-password"
-              class="inner-input">
-            </ion-input>
+      <!-- ================================================================ -->
+      <!-- UNIFIED LOGIN VIEW -->
+      <!-- ================================================================ -->
+      @if (authMode === 'login') {
+        <form
+          [formGroup]="loginForm"
+          (ngSubmit)="onLogin()"
+          class="auth-form"
+          novalidate>
+
+          <!-- Identifier Input (Student ID or Email) -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(loginForm, 'identifier', loginSubmitted)">
+              <ion-icon
+                name="person-outline"
+                class="pill-icon"
+                aria-hidden="true">
+              </ion-icon>
+              <ion-input
+                type="text"
+                formControlName="identifier"
+                placeholder="Student ID e.g. 20-xxxx or Email"
+                autocomplete="username"
+                class="inner-input">
+              </ion-input>
+            </div>
+            @if (isFieldInvalid(loginForm, 'identifier', loginSubmitted)) {
+              <span class="inline-error">
+                Student ID or email is required.
+              </span>
+            }
+          </div>
+
+          <!-- Password / PIN Input -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(loginForm, 'password', loginSubmitted)">
+              <ion-icon name="lock-closed-outline" class="pill-icon" aria-hidden="true"></ion-icon>
+              <ion-input
+                [type]="showLoginPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Password or MM/DD/YYYY"
+                autocomplete="current-password"
+                class="inner-input">
+              </ion-input>
+              <button
+                type="button"
+                class="eye-btn"
+                (click)="toggleLoginPassword()"
+                [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
+                <ion-icon [name]="showLoginPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              </button>
+            </div>
+            @if (isFieldInvalid(loginForm, 'password', loginSubmitted)) {
+              <span class="inline-error">
+                @if (loginForm.get('password')?.hasError('required')) {
+                  <span>Password is required.</span>
+                }
+                @if (loginForm.get('password')?.hasError('minlength')) {
+                  <span>Minimum 6 characters required.</span>
+                }
+              </span>
+            }
+          </div>
+
+          <!-- Primary Action Pill: Log In -->
+          <button
+            type="submit"
+            class="primary-action-pill"
+            [disabled]="isLoading">
+            @if (!isLoading) {
+              <span>Log In</span>
+            } @else {
+              <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+            }
+          </button>
+
+          <!-- Bottom Mode Switch Link -->
+          <div class="toggle-link-row">
             <button
               type="button"
-              class="eye-btn"
-              (click)="toggleLoginPassword()"
-              [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
-              <ion-icon [name]="showLoginPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              class="text-link-btn"
+              (click)="setAuthMode('register')">
+              New participant? <strong>Register for ITlympics</strong>
             </button>
           </div>
-          <!-- Inline Validation Error (No ion-text) -->
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(loginForm, 'password', loginSubmitted)">
-            <span *ngIf="loginForm.get('password')?.hasError('required')">Password is required.</span>
-            <span *ngIf="loginForm.get('password')?.hasError('minlength')">Minimum 6 characters required.</span>
-          </span>
-        </div>
-
-        <!-- Primary Action Pill: Log In (width: 148px, height: 44px) -->
-        <button
-          type="submit"
-          class="primary-action-pill"
-          [disabled]="isLoading">
-          <span *ngIf="!isLoading">Log In</span>
-          <ion-spinner *ngIf="isLoading" name="crescent" class="btn-spinner"></ion-spinner>
-        </button>
-
-        <!-- Bottom Mode Switch Link (Hidden for Admin & Officer) -->
-        <div class="toggle-link-row" *ngIf="selectedTab === 'student'">
-          <button
-            type="button"
-            class="text-link-btn"
-            (click)="setAuthMode('register')">
-            New participant? <strong>Register for ITlympics</strong>
-          </button>
-        </div>
-      </form>
+        </form>
+      }
 
       <!-- ================================================================ -->
       <!-- STUDENT SIGN-UP VIEW -->
       <!-- ================================================================ -->
-      <form
-        *ngIf="authMode === 'register'"
-        [formGroup]="signUpForm"
-        (ngSubmit)="onSignUp()"
-        class="auth-form"
-        novalidate>
+      @if (authMode === 'register') {
+        <form
+          [formGroup]="signUpForm"
+          (ngSubmit)="onSignUp()"
+          class="auth-form"
+          novalidate>
 
-        <!-- First Name -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted)">
-            <ion-icon name="person-outline" class="pill-icon"></ion-icon>
-            <ion-input
-              type="text"
-              formControlName="firstName"
-              placeholder="First Name"
-              class="inner-input">
-            </ion-input>
+          <!-- First Name -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted)">
+              <ion-icon name="person-outline" class="pill-icon" aria-hidden="true"></ion-icon>
+              <ion-input
+                type="text"
+                formControlName="firstName"
+                placeholder="First Name"
+                class="inner-input">
+              </ion-input>
+            </div>
+            @if (isFieldInvalid(signUpForm, 'firstName', signUpSubmitted)) {
+              <span class="inline-error">
+                First name is required.
+              </span>
+            }
           </div>
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted)">
-            First name is required.
-          </span>
-        </div>
 
-        <!-- Last Name -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted)">
-            <ion-icon name="person-outline" class="pill-icon"></ion-icon>
-            <ion-input
-              type="text"
-              formControlName="lastName"
-              placeholder="Last Name"
-              class="inner-input">
-            </ion-input>
+          <!-- Last Name -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted)">
+              <ion-icon name="person-outline" class="pill-icon" aria-hidden="true"></ion-icon>
+              <ion-input
+                type="text"
+                formControlName="lastName"
+                placeholder="Last Name"
+                class="inner-input">
+              </ion-input>
+            </div>
+            @if (isFieldInvalid(signUpForm, 'lastName', signUpSubmitted)) {
+              <span class="inline-error">
+                Last name is required.
+              </span>
+            }
           </div>
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted)">
-            Last name is required.
-          </span>
-        </div>
 
-        <!-- Student Number (20-xxxx) -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted)">
-            <ion-icon name="card-outline" class="pill-icon"></ion-icon>
-            <ion-input
-              type="text"
-              formControlName="studentNumber"
-              placeholder="Student Number (20-xxxx)"
-              class="inner-input">
-            </ion-input>
+          <!-- Student Number (20-xxxx) -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted)">
+              <ion-icon name="card-outline" class="pill-icon" aria-hidden="true"></ion-icon>
+              <ion-input
+                type="text"
+                formControlName="studentNumber"
+                placeholder="Student Number (20-xxxx)"
+                class="inner-input">
+              </ion-input>
+            </div>
+            @if (isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted)) {
+              <span class="inline-error">
+                Student Number is required.
+              </span>
+            }
           </div>
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted)">
-            Student Number is required.
-          </span>
-        </div>
 
-        <!-- Email Address -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(signUpForm, 'email', signUpSubmitted)">
-            <ion-icon name="mail-outline" class="pill-icon"></ion-icon>
-            <ion-input
-              type="email"
-              formControlName="email"
-              placeholder="student@vits.edu.ph"
-              class="inner-input">
-            </ion-input>
+          <!-- Email Address -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(signUpForm, 'email', signUpSubmitted)">
+              <ion-icon name="mail-outline" class="pill-icon" aria-hidden="true"></ion-icon>
+              <ion-input
+                type="email"
+                formControlName="email"
+                placeholder="student@vits.edu.ph"
+                class="inner-input">
+              </ion-input>
+            </div>
+            @if (isFieldInvalid(signUpForm, 'email', signUpSubmitted)) {
+              <span class="inline-error">
+                Please provide a valid email address.
+              </span>
+            }
           </div>
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(signUpForm, 'email', signUpSubmitted)">
-            Please provide a valid email address.
-          </span>
-        </div>
 
-        <!-- Set Password -->
-        <div class="input-group">
-          <div
-            class="pill-input"
-            [class.pill-error]="isFieldInvalid(signUpForm, 'password', signUpSubmitted)">
-            <ion-icon name="lock-closed-outline" class="pill-icon"></ion-icon>
-            <ion-input
-              [type]="showSignUpPassword ? 'text' : 'password'"
-              formControlName="password"
-              placeholder="Password (min. 6 characters)"
-              class="inner-input">
-            </ion-input>
+          <!-- Set Password -->
+          <div class="input-group">
+            <div
+              class="pill-input"
+              [class.pill-error]="isFieldInvalid(signUpForm, 'password', signUpSubmitted)">
+              <ion-icon name="lock-closed-outline" class="pill-icon" aria-hidden="true"></ion-icon>
+              <ion-input
+                [type]="showSignUpPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Password (min. 6 characters)"
+                class="inner-input">
+              </ion-input>
+              <button
+                type="button"
+                class="eye-btn"
+                (click)="toggleSignUpPassword()"
+                [attr.aria-label]="showSignUpPassword ? 'Hide password' : 'Show password'">
+                <ion-icon [name]="showSignUpPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              </button>
+            </div>
+            @if (isFieldInvalid(signUpForm, 'password', signUpSubmitted)) {
+              <span class="inline-error">
+                Password must be at least 6 characters.
+              </span>
+            }
+          </div>
+
+          <!-- Primary Action Pill: Register -->
+          <button
+            type="submit"
+            class="primary-action-pill"
+            [disabled]="isLoading">
+            @if (!isLoading) {
+              <span>Register</span>
+            } @else {
+              <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+            }
+          </button>
+
+          <!-- Back to Login Link -->
+          <div class="toggle-link-row">
             <button
               type="button"
-              class="eye-btn"
-              (click)="toggleSignUpPassword()"
-              [attr.aria-label]="showSignUpPassword ? 'Hide password' : 'Show password'">
-              <ion-icon [name]="showSignUpPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              class="text-link-btn"
+              (click)="setAuthMode('login')">
+              Already registered? <strong>Back to Sign In</strong>
             </button>
           </div>
-          <span
-            class="inline-error"
-            *ngIf="isFieldInvalid(signUpForm, 'password', signUpSubmitted)">
-            Password must be at least 6 characters.
-          </span>
-        </div>
-
-        <!-- Primary Action Pill: Register (width: 148px, height: 44px) -->
-        <button
-          type="submit"
-          class="primary-action-pill"
-          [disabled]="isLoading">
-          <span *ngIf="!isLoading">Register</span>
-          <ion-spinner *ngIf="isLoading" name="crescent" class="btn-spinner"></ion-spinner>
-        </button>
-
-        <!-- Back to Login Link -->
-        <div class="toggle-link-row">
-          <button
-            type="button"
-            class="text-link-btn"
-            (click)="setAuthMode('login')">
-            Already registered? <strong>Back to Sign In</strong>
-          </button>
-        </div>
-      </form>
+        </form>
+      }
 
     </div>
 

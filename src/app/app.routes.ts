@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -7,6 +8,7 @@ export const routes: Routes = [
   },
   {
     path: 'student-dashboard',
+    canActivate: [roleGuard('student')],
     loadComponent: () =>
       import('./pages/student-dashboard/student-dashboard.page').then(
         (m) => m.StudentDashboardPage
@@ -14,6 +16,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin-dashboard',
+    canActivate: [roleGuard('admin')],
     loadComponent: () =>
       import('./pages/admin-dashboard/admin-dashboard.page').then(
         (m) => m.AdminDashboardPage

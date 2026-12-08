@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import {
@@ -32,10 +32,8 @@ import {
   sparklesOutline,
   logOutOutline
 } from 'ionicons/icons';
-import { AuthService, SafeUser, UserRole } from '../services/auth';
+import { AuthService, SafeUser } from '../services/auth';
 import { environment } from '../../environments/environment';
-
-export type LoginTab = UserRole | 'officer';
 
 @Component({
   selector: 'app-home',
@@ -52,9 +50,6 @@ export type LoginTab = UserRole | 'officer';
   ]
 })
 export class HomePage implements OnInit, ViewWillLeave {
-  selectedRole: UserRole = 'student';
-  // TODO: Wire 'officer' tab to AuthService once officer role & routes are implemented
-  selectedTab: LoginTab = 'student';
   authMode: 'login' | 'register' = 'login';
   readonly isDevMode = !environment.production;
 
@@ -75,7 +70,8 @@ export class HomePage implements OnInit, ViewWillLeave {
     private authService: AuthService,
     private router: Router,
     private loadingCtrl: LoadingController,
-    private toastCtrl: ToastController
+    private toastCtrl: ToastController,
+    private cdr: ChangeDetectorRef
   ) {
     addIcons({
       eyeOutline,
@@ -96,6 +92,7 @@ export class HomePage implements OnInit, ViewWillLeave {
 
   ngOnInit(): void {
     this.initForms();
+    this.authService.restoreSession();
     this.subscribeToSession();
   }
 
@@ -121,27 +118,10 @@ export class HomePage implements OnInit, ViewWillLeave {
   private subscribeToSession(): void {
     this.authService.currentUser$.subscribe((user) => {
       this.currentUser = user;
+      this.cdr.markForCheck();
     });
   }
 
-  /**
-   * Toggle between Student, Admin, and UI-only Officer tabs
-   */
-  setRole(tab: LoginTab): void {
-    if (this.selectedTab === tab) return;
-    this.selectedTab = tab;
-    if (tab === 'student' || tab === 'admin') {
-      this.selectedRole = tab;
-    }
-    this.authMode = 'login'; // Admin & Officer tabs only show login
-    this.loginSubmitted = false;
-    this.signUpSubmitted = false;
-    this.loginForm.reset();
-  }
-
-  /**
-   * Switch between Login and Registration views
-   */
   setAuthMode(mode: 'login' | 'register'): void {
     this.authMode = mode;
     this.loginSubmitted = false;
@@ -163,70 +143,48 @@ export class HomePage implements OnInit, ViewWillLeave {
   }
 
   /**
-   * Authenticate and navigate according to role
+   * Unified authentication: AuthService resolves role automatically
    */
   async onLogin(): Promise<void> {
     this.loginSubmitted = true;
 
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
-      await this.showWarningToast(
-        this.selectedTab === 'admin'
-          ? 'Please enter valid admin credentials.'
-          : this.selectedTab === 'officer'
-            ? 'Please enter valid officer credentials.'
-            : 'Please enter your Student ID / Email and password.'
-      );
-      return;
-    }
-
-    // TODO: Wire Officer login flow to AuthService when backend officer role is added
-    if (this.selectedTab === 'officer') {
-      await this.showWarningToast(
-        'Officer login is UI-ready; role authentication is not wired yet.'
-      );
+      await this.showWarningToast('Please enter your Student ID / Email and password.');
       return;
     }
 
     const { identifier, password } = this.loginForm.value;
 
     const loading = await this.loadingCtrl.create({
-      message:
-        this.selectedRole === 'admin'
-          ? 'Verifying VITS Administrator access...'
-          : 'Verifying ITlympics Student credentials...',
+      message: 'Signing into E-Sync...',
       spinner: 'crescent'
     });
     await loading.present();
     this.isLoading = true;
 
-    this.authService
-      .login({ identifier, password, role: this.selectedRole })
-      .subscribe({
-        next: async (res) => {
-          this.isLoading = false;
-          await loading.dismiss();
-          await this.showSuccessToast(res.message);
+    this.authService.login({ identifier, password }).subscribe({
+      next: async (res) => {
+        this.isLoading = false;
+        await loading.dismiss();
+        await this.showSuccessToast(res.message);
 
-          this.loginSubmitted = false;
-          this.loginForm.reset();
+        this.loginSubmitted = false;
+        this.loginForm.reset();
 
-          // Role-based routing redirect
-          (document.activeElement as HTMLElement)?.blur();
-          if (res.user.role === 'admin') {
-            await this.router.navigate(['/admin-dashboard']);
-          } else {
-            await this.router.navigate(['/student-dashboard']);
-          }
-        },
-        error: async (err) => {
-          this.isLoading = false;
-          await loading.dismiss();
-          await this.showErrorToast(
-            err.message || 'Authentication failed. Please check credentials.'
-          );
-        }
-      });
+        (document.activeElement as HTMLElement)?.blur();
+        const target =
+          res.user.role === 'admin' ? '/admin-dashboard' : '/student-dashboard';
+        await this.router.navigateByUrl(target);
+      },
+      error: async (err) => {
+        this.isLoading = false;
+        await loading.dismiss();
+        await this.showErrorToast(
+          err.message || 'Authentication failed. Please check credentials.'
+        );
+      }
+    });
   }
 
   /**
@@ -266,12 +224,10 @@ export class HomePage implements OnInit, ViewWillLeave {
           await loading.dismiss();
           await this.showSuccessToast(res.message);
 
-          // Reset and prefill login
           this.signUpForm.reset();
           this.signUpSubmitted = false;
           this.loginForm.patchValue({ identifier: studentNumber || email });
           this.authMode = 'login';
-          this.selectedRole = 'student';
         },
         error: async (err) => {
           this.isLoading = false;
@@ -287,8 +243,6 @@ export class HomePage implements OnInit, ViewWillLeave {
    * 1-Click quick fill helpers for testing
    */
   fillSampleStudent(): void {
-    this.selectedTab = 'student';
-    this.selectedRole = 'student';
     this.authMode = 'login';
     this.loginForm.patchValue({
       identifier: '20-1234',
@@ -298,8 +252,6 @@ export class HomePage implements OnInit, ViewWillLeave {
   }
 
   fillSampleAdmin(): void {
-    this.selectedTab = 'admin';
-    this.selectedRole = 'admin';
     this.authMode = 'login';
     this.loginForm.patchValue({
       identifier: 'admin@vits.edu.ph',
@@ -308,8 +260,8 @@ export class HomePage implements OnInit, ViewWillLeave {
     this.showSuccessToast('Prefilled Admin: admin@vits.edu.ph / admin123');
   }
 
-  onLogoError(event: any): void {
-    const target = event.target as HTMLImageElement;
+  onLogoError(event: Event): void {
+    const target = event.target as HTMLImageElement | null;
     if (target) {
       target.src = 'assets/logo.png';
     }
@@ -321,13 +273,11 @@ export class HomePage implements OnInit, ViewWillLeave {
     });
   }
 
-  goToDashboard(): void {
+  async goToDashboard(): Promise<void> {
     (document.activeElement as HTMLElement)?.blur();
-    if (this.currentUser?.role === 'admin') {
-      this.router.navigate(['/admin-dashboard']);
-    } else {
-      this.router.navigate(['/student-dashboard']);
-    }
+    const target =
+      this.currentUser?.role === 'admin' ? '/admin-dashboard' : '/student-dashboard';
+    await this.router.navigateByUrl(target);
   }
 
   private async showToast(

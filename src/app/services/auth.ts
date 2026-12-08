@@ -12,6 +12,7 @@ export interface User {
   email: string;
   password?: string;
   role: UserRole;
+  avatarUrl?: string;
   createdAt: string;
 }
 
@@ -45,6 +46,7 @@ export interface AuthResponse {
 export class AuthService {
   private readonly USERS_STORAGE_KEY = 'esync_users';
   private readonly SESSION_KEY = 'esync_session';
+  private readonly PROFILES_STORAGE_KEY = 'esync_user_profiles';
 
   private currentUserSubject = new BehaviorSubject<SafeUser | null>(this.getStoredSession());
   public currentUser$ = this.currentUserSubject.asObservable();
@@ -78,7 +80,24 @@ export class AuthService {
         users.unshift(adminUser);
       }
 
-      // 2. Seed Sample Student account (20-1234 / 01/01/2005 or student123)
+      // 2. Seed Officer account (officer@vits.edu.ph / officer123 -> role: 'admin')
+      const hasOfficer = users.some(
+        (u) => u.email.toLowerCase() === 'officer@vits.edu.ph'
+      );
+      if (!hasOfficer) {
+        const officerUser: User = {
+          id: 'esync_off_001',
+          firstName: 'VITS Officer',
+          lastName: 'Coordinator',
+          email: 'officer@vits.edu.ph',
+          password: 'officer123',
+          role: 'admin',
+          createdAt: new Date().toISOString()
+        };
+        users.push(officerUser);
+      }
+
+      // 3. Seed Sample Student account (20-1234 / 01/01/2005 or student123)
       const hasSampleStudent = users.some(
         (u) =>
           u.studentNumber === '20-1234' ||
@@ -128,15 +147,43 @@ export class AuthService {
   }
 
   /**
+   * Helper to retrieve persisted user profile avatars keyed by studentId / email
+   */
+  private getProfileMap(): Record<string, { avatarUrl?: string }> {
+    try {
+      const raw = localStorage.getItem(this.PROFILES_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private saveProfileMap(map: Record<string, { avatarUrl?: string }>): void {
+    try {
+      localStorage.setItem(this.PROFILES_STORAGE_KEY, JSON.stringify(map));
+    } catch (err) {
+      console.error('Failed to persist profile map in localStorage', err);
+    }
+  }
+
+  private applyProfileAvatar(user: SafeUser): SafeUser {
+    const map = this.getProfileMap();
+    const byId = map[user.id]?.avatarUrl;
+    const byEmail = map[user.email.toLowerCase()]?.avatarUrl;
+    const resolvedAvatar = byId ?? byEmail ?? user.avatarUrl;
+    return resolvedAvatar ? { ...user, avatarUrl: resolvedAvatar } : { ...user, avatarUrl: undefined };
+  }
+
+  /**
    * Helper to retrieve active session from localStorage or sessionStorage
    */
   private getStoredSession(): SafeUser | null {
     try {
       const localRaw = localStorage.getItem(this.SESSION_KEY);
-      if (localRaw) return JSON.parse(localRaw);
+      if (localRaw) return this.applyProfileAvatar(JSON.parse(localRaw));
 
       const sessionRaw = sessionStorage.getItem(this.SESSION_KEY);
-      if (sessionRaw) return JSON.parse(sessionRaw);
+      if (sessionRaw) return this.applyProfileAvatar(JSON.parse(sessionRaw));
 
       return null;
     } catch {
@@ -145,7 +192,7 @@ export class AuthService {
   }
 
   /**
-   * Authenticate user credentials with 1200ms simulated network latency
+   * Authenticate user credentials and resolve role automatically
    */
   login(credentials: LoginCredentials): Observable<AuthResponse> {
     return of(null).pipe(
@@ -154,12 +201,9 @@ export class AuthService {
         const users = this.getStoredUsers();
         const normId = (credentials.identifier || '').trim().toLowerCase();
         const normPw = (credentials.password || '').trim();
-        const requiredRole = credentials.role || 'student';
 
-        // Match user by identifier (email OR studentNumber) and role
+        // Match user across all roles by identifier (email OR studentNumber)
         const matched = users.find((u) => {
-          if (u.role !== requiredRole) return false;
-
           const emailMatch = u.email.toLowerCase() === normId;
           const studentNumberMatch = u.studentNumber
             ? u.studentNumber.toLowerCase() === normId
@@ -168,28 +212,34 @@ export class AuthService {
           if (!emailMatch && !studentNumberMatch) return false;
 
           // Password / PIN verification (also permits 'student123' as alias for sample student)
-          const passMatch =
+          return (
             u.password === normPw ||
-            (u.studentNumber === '20-1234' && normPw === 'student123');
-
-          return passMatch;
+            (u.studentNumber === '20-1234' && normPw === 'student123')
+          );
         });
 
         if (!matched) {
-          const roleLabel = requiredRole === 'admin' ? 'Admin' : 'Student';
           return throwError(
             () =>
               new Error(
-                `Invalid ${roleLabel} credentials. Please verify your ${
-                  requiredRole === 'admin'
-                    ? 'email and password'
-                    : 'Student ID/Email and password/birthdate'
-                } and try again.`
+                'Invalid credentials. Please verify your Student ID / Email and password and try again.'
               )
           );
         }
 
-        const { password: _, ...safeUser } = matched;
+        // Resolve role automatically: admin/officer accounts -> 'admin', students -> 'student'
+        const resolvedRole: UserRole =
+          matched.role === 'admin' ||
+          matched.email.toLowerCase() === 'admin@vits.edu.ph' ||
+          matched.email.toLowerCase().includes('officer')
+            ? 'admin'
+            : 'student';
+
+        const { password: _, ...userWithoutPw } = matched;
+        const safeUser: SafeUser = this.applyProfileAvatar({
+          ...userWithoutPw,
+          role: resolvedRole
+        });
 
         // Persist active session
         localStorage.setItem(this.SESSION_KEY, JSON.stringify(safeUser));
@@ -300,7 +350,56 @@ export class AuthService {
   }
 
   get currentUserValue(): SafeUser | null {
-    return this.currentUserSubject.value;
+    return this.currentUserSubject.value ?? this.restoreSession();
+  }
+
+  /**
+   * Update or clear the active user's profile avatar in esync_user_profiles, esync_users, and esync_session
+   */
+  updateUserAvatar(avatarUrl?: string): SafeUser | null {
+    const active = this.currentUserSubject.value ?? this.restoreSession();
+    if (!active) return null;
+
+    const cleanUrl = avatarUrl && avatarUrl.trim() ? avatarUrl.trim() : undefined;
+    const profiles = this.getProfileMap();
+    const emailKey = active.email.toLowerCase();
+
+    if (cleanUrl) {
+      profiles[active.id] = { avatarUrl: cleanUrl };
+      profiles[emailKey] = { avatarUrl: cleanUrl };
+    } else {
+      delete profiles[active.id];
+      delete profiles[emailKey];
+    }
+    this.saveProfileMap(profiles);
+
+    const users = this.getStoredUsers().map((u) => {
+      if (u.id === active.id || u.email.toLowerCase() === emailKey) {
+        return { ...u, avatarUrl: cleanUrl };
+      }
+      return u;
+    });
+    this.saveStoredUsers(users);
+
+    const updatedUser: SafeUser = { ...active, avatarUrl: cleanUrl };
+    try {
+      localStorage.setItem(this.SESSION_KEY, JSON.stringify(updatedUser));
+    } catch (err) {
+      console.error('Failed to update esync_session avatar', err);
+    }
+    this.currentUserSubject.next(updatedUser);
+    return updatedUser;
+  }
+
+  /**
+   * Re-read persisted session from storage (used on browser reloads / route guards)
+   */
+  restoreSession(): SafeUser | null {
+    const stored = this.getStoredSession();
+    if (stored && !this.currentUserSubject.value) {
+      this.currentUserSubject.next(stored);
+    }
+    return stored;
   }
 
   /**

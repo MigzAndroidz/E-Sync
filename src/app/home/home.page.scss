@@ -210,38 +210,24 @@
 }
 
 // ----------------------------------------------------------------------------
-// Role Toggle Pill Track (Student | Admin | Officer)
+// Unified Login Card Header
 // ----------------------------------------------------------------------------
-.role-track {
-  display: flex;
-  gap: var(--esync-space-1);
-  background: rgba(18, 12, 41, 0.55);
-  border: 1px solid var(--esync-border-subtle);
-  border-radius: var(--esync-radius-pill);
-  padding: var(--esync-space-1);
-  margin-bottom: var(--esync-space-5);
-  position: relative;
+.login-card-header {
+  text-align: center;
+  margin-bottom: var(--esync-space-4);
 
-  .role-btn {
-    flex: 1;
-    min-height: var(--esync-touch-min);
-    background: transparent;
-    border: none;
-    border-radius: var(--esync-radius-pill);
-    padding: var(--esync-space-2) var(--esync-space-2);
+  .login-card-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--esync-text-primary);
+    margin: 0 0 var(--esync-space-1) 0;
+    line-height: 1.3;
+  }
+
+  .login-card-subtitle {
+    font-size: 13px;
     color: var(--esync-text-secondary);
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    white-space: nowrap;
-
-    &.active {
-      background: rgba(255, 255, 255, 0.94);
-      color: var(--esync-text-on-orange);
-      font-weight: 700;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-    }
+    margin: 0;
   }
 }
 
