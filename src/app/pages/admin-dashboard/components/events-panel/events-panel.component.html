@@ -2,8 +2,16 @@
   <h3 class="modal-subtitle">{{ editingId() ? 'Edit ITlympics Event' : 'Create New ITlympics Event' }}</h3>
 
   <label class="field-label" for="evtTitle">Event Title</label>
-  <input id="evtTitle" type="text" class="dark-input" formControlName="title"
-    [attr.aria-invalid]="invalid('title')" [attr.aria-describedby]="invalid('title') ? 'evtTitleErr' : null" />
+  <select id="evtTitle" class="dark-input" formControlName="title" (change)="onPresetChange()"
+    [attr.aria-invalid]="invalid('title')" [attr.aria-describedby]="invalid('title') ? 'evtTitleErr' : null">
+    <option value="" disabled>Select ITlympics Event...</option>
+    @for (preset of presetEvents; track preset.title) {
+      <option [value]="preset.title">{{ preset.title }}</option>
+    }
+    @if (form.controls.title.value && !isPresetTitle(form.controls.title.value)) {
+      <option [value]="form.controls.title.value">{{ form.controls.title.value }}</option>
+    }
+  </select>
   @if (invalid('title')) { <span id="evtTitleErr" class="muted-meta" role="alert">Title must be at least 3 characters.</span> }
 
   <div class="filter-grid">

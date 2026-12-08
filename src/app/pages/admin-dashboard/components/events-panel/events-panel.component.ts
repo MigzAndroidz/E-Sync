@@ -32,6 +32,24 @@ export class EventsPanelComponent {
   readonly editingId = signal<string | null>(null);
   readonly saving = signal(false);
 
+  readonly presetEvents: readonly { title: string; category: string }[] = [
+    { title: 'PC Assembly and Disassembly', category: 'Hardware & Networking' },
+    { title: 'Database Programming', category: 'Programming' },
+    { title: 'Web Design', category: 'Design & Multimedia' },
+    { title: 'PC Networking', category: 'Hardware & Networking' },
+    { title: 'Java Programming', category: 'Programming' },
+    { title: 'C# Programming', category: 'Programming' },
+    { title: 'Python Programming', category: 'Programming' },
+    { title: 'IT Quiz Bee', category: 'Academic' },
+    { title: 'Cybersecurity', category: 'Security & Systems' },
+    { title: 'Linux Administration', category: 'Security & Systems' },
+    { title: 'Motion Graphics', category: 'Design & Multimedia' },
+    { title: 'Digital Poster Making', category: 'Design & Multimedia' },
+    { title: 'Battle of the Bands', category: 'Special Events' },
+    { title: 'GameCon', category: 'Esports & Gaming' },
+    { title: 'IT Film Fest', category: 'Design & Multimedia' }
+  ];
+
   readonly form = this.fb.group({
     title: [EMPTY_EVENT.title, [Validators.required, Validators.minLength(3)]],
     category: [EMPTY_EVENT.category, [Validators.required]],
@@ -82,6 +100,18 @@ export class EventsPanelComponent {
     if (!ok) return;
     await this.feedback.run(() => this.eventService.deleteEvent(evt.id), `Deleted "${evt.title}".`);
     if (this.editingId() === evt.id) this.cancelEdit();
+  }
+
+  onPresetChange(): void {
+    const selected = this.form.controls.title.value;
+    const match = this.presetEvents.find((p) => p.title === selected);
+    if (match) {
+      this.form.controls.category.setValue(match.category);
+    }
+  }
+
+  isPresetTitle(title: string): boolean {
+    return this.presetEvents.some((p) => p.title === title);
   }
 
   invalid(name: keyof EventInput): boolean {
