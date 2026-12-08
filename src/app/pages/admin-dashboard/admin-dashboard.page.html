@@ -1,0 +1,121 @@
+<ion-content class="dashboard-content">
+  <main class="dashboard-wrapper ion-safe-area-top">
+    <div class="dashboard-container">
+
+      <!-- Admin Header -->
+      <header class="dash-header">
+        <div class="logo-badge">
+          <img src="assets/logo.png" alt="VITS Logo" class="dash-logo" (error)="onImgError($event)" />
+        </div>
+        <div class="role-pill admin-pill">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          <span>VITS Administrator Portal</span>
+        </div>
+        <h1 class="welcome-title">Administrator Console</h1>
+        <p class="welcome-subtitle">E-Sync • ITlympics Registration &amp; Verification Control</p>
+      </header>
+
+      <!-- Admin Profile Card -->
+      @if (user(); as user) {
+        <app-profile-card [user]="user" label="Administrator profile">
+          <div class="admin-privilege">
+            <ion-icon name="checkmark-done-circle-outline" aria-hidden="true"></ion-icon>
+            <span>Full System Governance &amp; Participant Management Active</span>
+          </div>
+        </app-profile-card>
+      }
+
+      <!-- Live Summary Counters from EventService -->
+      <section class="stats-grid" aria-label="Live event summary statistics">
+        <div class="stat-card">
+          <span class="stat-val">{{ metrics().registeredStudentsCount }}</span>
+          <span class="stat-lbl">Registered Students</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">{{ metrics().activeEventsCount }}</span>
+          <span class="stat-lbl">Active Events</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">{{ metrics().checkedInTodayCount }}</span>
+          <span class="stat-lbl">Checked-in Today</span>
+        </div>
+      </section>
+
+      <!-- Action Items -->
+      <div class="action-list">
+        <button
+          type="button"
+          class="action-item action-item-primary ion-activatable"
+          (click)="openModal.set('scanner')">
+          <ion-ripple-effect></ion-ripple-effect>
+          <div class="action-icon-slot primary-slot" aria-hidden="true">
+            <ion-icon name="qr-code-outline"></ion-icon>
+          </div>
+          <div class="action-copy">
+            <span class="action-eyebrow">Camera + Manual Gate Check-in</span>
+            <h3>Scan QR / Check-in</h3>
+            <p>Scan signed participant QR passes per event</p>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron" aria-hidden="true"></ion-icon>
+        </button>
+
+        <button
+          type="button"
+          class="action-item ion-activatable"
+          (click)="openModal.set('roster')">
+          <ion-ripple-effect></ion-ripple-effect>
+          <div class="action-icon-slot" aria-hidden="true">
+            <ion-icon name="people-outline"></ion-icon>
+          </div>
+          <div class="action-copy">
+            <h3>Manage Events &amp; Rosters</h3>
+            <p>Full CRUD for all {{ metrics().activeEventsCount }} events and participant rosters</p>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron" aria-hidden="true"></ion-icon>
+        </button>
+
+        <button
+          type="button"
+          class="action-item ion-activatable"
+          (click)="openModal.set('analytics')">
+          <ion-ripple-effect></ion-ripple-effect>
+          <div class="action-icon-slot" aria-hidden="true">
+            <ion-icon name="stats-chart-outline"></ion-icon>
+          </div>
+          <div class="action-copy">
+            <h3>Registration Analytics</h3>
+            <p>Real-time signups, check-in rates, and capacity bars</p>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+
+      <!-- De-emphasized Sign Out Action -->
+      <div class="signout-footer">
+        <ion-button fill="clear" size="small" class="signout-btn" (click)="onLogout()">
+          <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+          Sign Out of Admin Portal
+        </ion-button>
+      </div>
+
+    </div>
+  </main>
+
+  <app-scanner-modal
+    [isOpen]="openModal() === 'scanner'"
+    [events]="events()"
+    [registrations]="registrations()"
+    (closed)="openModal.set(null)" />
+
+  <app-roster-modal
+    [isOpen]="openModal() === 'roster'"
+    [events]="events()"
+    [registrations]="registrations()"
+    (closed)="openModal.set(null)" />
+
+  <app-analytics-modal
+    [isOpen]="openModal() === 'analytics'"
+    [events]="events()"
+    [registrations]="registrations()"
+    (closed)="openModal.set(null)" />
+</ion-content>

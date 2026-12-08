@@ -1,5 +1,5 @@
 <ion-content [fullscreen]="true" class="esync-canvas">
-  <div class="auth-wrapper ion-safe-area-top">
+  <main class="auth-wrapper ion-safe-area-top">
 
     <!-- Top Header (Above the Glass Card) -->
     <header class="header-section">
@@ -15,7 +15,7 @@
     </header>
 
     <!-- Active Session Resume Banner (If Already Logged In) -->
-    @if (currentUser) {
+    @if (currentUser(); as currentUser) {
       <div class="active-session-banner">
         <span class="session-label">
           <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
@@ -36,7 +36,7 @@
     <div class="glass-card">
 
       <!-- Unified Login Heading -->
-      @if (authMode === 'login') {
+      @if (authMode() === 'login') {
         <div class="login-card-header">
           <h2 class="login-card-title">Sign In</h2>
           <p class="login-card-subtitle">Enter your Student ID or VITS email to continue</p>
@@ -44,7 +44,7 @@
       }
 
       <!-- Registration Header Title (Shown in Sign-Up Mode) -->
-      @if (authMode === 'register') {
+      @if (authMode() === 'register') {
         <div class="register-header">
           <button type="button" class="back-link-btn" (click)="setAuthMode('login')">
             <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
@@ -57,7 +57,7 @@
       <!-- ================================================================ -->
       <!-- UNIFIED LOGIN VIEW -->
       <!-- ================================================================ -->
-      @if (authMode === 'login') {
+      @if (authMode() === 'login') {
         <form
           [formGroup]="loginForm"
           (ngSubmit)="onLogin()"
@@ -68,7 +68,7 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(loginForm, 'identifier', loginSubmitted)">
+              [class.pill-error]="isFieldInvalid(loginForm, 'identifier', loginSubmitted())">
               <ion-icon
                 name="person-outline"
                 class="pill-icon"
@@ -77,13 +77,16 @@
               <ion-input
                 type="text"
                 formControlName="identifier"
+                aria-label="Student ID or email"
+                [attr.aria-invalid]="isFieldInvalid(loginForm, 'identifier', loginSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(loginForm, 'identifier', loginSubmitted()) ? 'login-identifier-error' : null"
                 placeholder="Student ID e.g. 20-xxxx or Email"
                 autocomplete="username"
                 class="inner-input">
               </ion-input>
             </div>
-            @if (isFieldInvalid(loginForm, 'identifier', loginSubmitted)) {
-              <span class="inline-error">
+            @if (isFieldInvalid(loginForm, 'identifier', loginSubmitted())) {
+              <span class="inline-error" id="login-identifier-error" role="alert">
                 Student ID or email is required.
               </span>
             }
@@ -93,30 +96,30 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(loginForm, 'password', loginSubmitted)">
+              [class.pill-error]="isFieldInvalid(loginForm, 'password', loginSubmitted())">
               <ion-icon name="lock-closed-outline" class="pill-icon" aria-hidden="true"></ion-icon>
               <ion-input
-                [type]="showLoginPassword ? 'text' : 'password'"
+                [type]="showLoginPassword() ? 'text' : 'password'"
                 formControlName="password"
-                placeholder="Password or MM/DD/YYYY"
+                aria-label="Password"
+                [attr.aria-invalid]="isFieldInvalid(loginForm, 'password', loginSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(loginForm, 'password', loginSubmitted()) ? 'login-password-error' : null"
+                placeholder="Password"
                 autocomplete="current-password"
                 class="inner-input">
               </ion-input>
               <button
                 type="button"
                 class="eye-btn"
-                (click)="toggleLoginPassword()"
-                [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
-                <ion-icon [name]="showLoginPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                (click)="showLoginPassword.set(!showLoginPassword())"
+                [attr.aria-label]="showLoginPassword() ? 'Hide password' : 'Show password'">
+                <ion-icon [name]="showLoginPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
               </button>
             </div>
-            @if (isFieldInvalid(loginForm, 'password', loginSubmitted)) {
-              <span class="inline-error">
+            @if (isFieldInvalid(loginForm, 'password', loginSubmitted())) {
+              <span class="inline-error" id="login-password-error" role="alert">
                 @if (loginForm.get('password')?.hasError('required')) {
                   <span>Password is required.</span>
-                }
-                @if (loginForm.get('password')?.hasError('minlength')) {
-                  <span>Minimum 6 characters required.</span>
                 }
               </span>
             }
@@ -126,13 +129,19 @@
           <button
             type="submit"
             class="primary-action-pill"
-            [disabled]="isLoading">
-            @if (!isLoading) {
+            [disabled]="isLoading()" [attr.aria-busy]="isLoading()">
+            @if (!isLoading()) {
               <span>Log In</span>
             } @else {
               <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
             }
           </button>
+
+          <div class="toggle-link-row">
+            <button type="button" class="text-link-btn" (click)="onForgotPassword()">
+              Forgot password?
+            </button>
+          </div>
 
           <!-- Bottom Mode Switch Link -->
           <div class="toggle-link-row">
@@ -149,7 +158,7 @@
       <!-- ================================================================ -->
       <!-- STUDENT SIGN-UP VIEW -->
       <!-- ================================================================ -->
-      @if (authMode === 'register') {
+      @if (authMode() === 'register') {
         <form
           [formGroup]="signUpForm"
           (ngSubmit)="onSignUp()"
@@ -160,17 +169,21 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted)">
+              [class.pill-error]="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted())">
               <ion-icon name="person-outline" class="pill-icon" aria-hidden="true"></ion-icon>
               <ion-input
                 type="text"
                 formControlName="firstName"
+                aria-label="First name"
+                [attr.aria-invalid]="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(signUpForm, 'firstName', signUpSubmitted()) ? 'signup-firstName-error' : null"
                 placeholder="First Name"
+                autocomplete="given-name"
                 class="inner-input">
               </ion-input>
             </div>
-            @if (isFieldInvalid(signUpForm, 'firstName', signUpSubmitted)) {
-              <span class="inline-error">
+            @if (isFieldInvalid(signUpForm, 'firstName', signUpSubmitted())) {
+              <span class="inline-error" id="signup-firstName-error" role="alert">
                 First name is required.
               </span>
             }
@@ -180,17 +193,21 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted)">
+              [class.pill-error]="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted())">
               <ion-icon name="person-outline" class="pill-icon" aria-hidden="true"></ion-icon>
               <ion-input
                 type="text"
                 formControlName="lastName"
+                aria-label="Last name"
+                [attr.aria-invalid]="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(signUpForm, 'lastName', signUpSubmitted()) ? 'signup-lastName-error' : null"
                 placeholder="Last Name"
+                autocomplete="family-name"
                 class="inner-input">
               </ion-input>
             </div>
-            @if (isFieldInvalid(signUpForm, 'lastName', signUpSubmitted)) {
-              <span class="inline-error">
+            @if (isFieldInvalid(signUpForm, 'lastName', signUpSubmitted())) {
+              <span class="inline-error" id="signup-lastName-error" role="alert">
                 Last name is required.
               </span>
             }
@@ -200,18 +217,21 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted)">
+              [class.pill-error]="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted())">
               <ion-icon name="card-outline" class="pill-icon" aria-hidden="true"></ion-icon>
               <ion-input
                 type="text"
                 formControlName="studentNumber"
+                aria-label="Student number"
+                [attr.aria-invalid]="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted()) ? 'signup-studentNumber-error' : null"
                 placeholder="Student Number (20-xxxx)"
                 class="inner-input">
               </ion-input>
             </div>
-            @if (isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted)) {
-              <span class="inline-error">
-                Student Number is required.
+            @if (isFieldInvalid(signUpForm, 'studentNumber', signUpSubmitted())) {
+              <span class="inline-error" id="signup-studentNumber-error" role="alert">
+                Enter your student number in the format 20-1234.
               </span>
             }
           </div>
@@ -220,17 +240,22 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(signUpForm, 'email', signUpSubmitted)">
+              [class.pill-error]="isFieldInvalid(signUpForm, 'email', signUpSubmitted())">
               <ion-icon name="mail-outline" class="pill-icon" aria-hidden="true"></ion-icon>
               <ion-input
                 type="email"
                 formControlName="email"
+                aria-label="Email address"
+                [attr.aria-invalid]="isFieldInvalid(signUpForm, 'email', signUpSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(signUpForm, 'email', signUpSubmitted()) ? 'signup-email-error' : null"
                 placeholder="student@vits.edu.ph"
+                autocomplete="email"
+                inputmode="email"
                 class="inner-input">
               </ion-input>
             </div>
-            @if (isFieldInvalid(signUpForm, 'email', signUpSubmitted)) {
-              <span class="inline-error">
+            @if (isFieldInvalid(signUpForm, 'email', signUpSubmitted())) {
+              <span class="inline-error" id="signup-email-error" role="alert">
                 Please provide a valid email address.
               </span>
             }
@@ -240,25 +265,29 @@
           <div class="input-group">
             <div
               class="pill-input"
-              [class.pill-error]="isFieldInvalid(signUpForm, 'password', signUpSubmitted)">
+              [class.pill-error]="isFieldInvalid(signUpForm, 'password', signUpSubmitted())">
               <ion-icon name="lock-closed-outline" class="pill-icon" aria-hidden="true"></ion-icon>
               <ion-input
-                [type]="showSignUpPassword ? 'text' : 'password'"
+                [type]="showSignUpPassword() ? 'text' : 'password'"
                 formControlName="password"
-                placeholder="Password (min. 6 characters)"
+                aria-label="Password"
+                [attr.aria-invalid]="isFieldInvalid(signUpForm, 'password', signUpSubmitted())"
+                [attr.aria-describedby]="isFieldInvalid(signUpForm, 'password', signUpSubmitted()) ? 'signup-password-error' : null"
+                placeholder="Password (min. 8 characters)"
+                autocomplete="new-password"
                 class="inner-input">
               </ion-input>
               <button
                 type="button"
                 class="eye-btn"
-                (click)="toggleSignUpPassword()"
-                [attr.aria-label]="showSignUpPassword ? 'Hide password' : 'Show password'">
-                <ion-icon [name]="showSignUpPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                (click)="showSignUpPassword.set(!showSignUpPassword())"
+                [attr.aria-label]="showSignUpPassword() ? 'Hide password' : 'Show password'">
+                <ion-icon [name]="showSignUpPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
               </button>
             </div>
-            @if (isFieldInvalid(signUpForm, 'password', signUpSubmitted)) {
-              <span class="inline-error">
-                Password must be at least 6 characters.
+            @if (isFieldInvalid(signUpForm, 'password', signUpSubmitted())) {
+              <span class="inline-error" id="signup-password-error" role="alert">
+                Password must be at least {{ minPasswordLength }} characters.
               </span>
             }
           </div>
@@ -267,8 +296,8 @@
           <button
             type="submit"
             class="primary-action-pill"
-            [disabled]="isLoading">
-            @if (!isLoading) {
+            [disabled]="isLoading()" [attr.aria-busy]="isLoading()">
+            @if (!isLoading()) {
               <span>Register</span>
             } @else {
               <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
@@ -289,23 +318,6 @@
 
     </div>
 
-    <!-- Quick Demo Accounts Trigger (Dev-only block) -->
-    @if (isDevMode) {
-      <div class="quick-test-bar" aria-label="Development quick demo credentials">
-        <div class="test-header">
-          <span class="dev-badge">DEV ONLY</span>
-          <span class="test-title">Quick Demo Credentials</span>
-        </div>
-        <div class="test-pills">
-          <button type="button" class="test-pill" (click)="fillSampleStudent()">
-            Student: 20-1234
-          </button>
-          <button type="button" class="test-pill" (click)="fillSampleAdmin()">
-            Admin: admin@vits.edu.ph
-          </button>
-        </div>
-      </div>
-    }
 
-  </div>
+  </main>
 </ion-content>

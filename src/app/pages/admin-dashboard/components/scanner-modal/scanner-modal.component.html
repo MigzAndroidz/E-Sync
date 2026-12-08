@@ -1,0 +1,161 @@
+<ion-modal [isOpen]="isOpen()" cssClass="esync-modal" (didDismiss)="close()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar class="esync-modal-toolbar">
+        <ion-title>Scan QR / Check-in</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="close()" aria-label="Close check-in">
+            <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="esync-modal-content">
+      <div class="esync-modal-body">
+        <!-- Event selector: check-ins only ever apply to this event -->
+        <div class="esync-modal-card">
+          <label class="field-label" for="scanEvent">Checking in for event</label>
+          <select
+            id="scanEvent"
+            class="dark-input"
+            [ngModel]="selectedEventId()"
+            (ngModelChange)="selectedEventId.set($event); outcome.set(null)">
+            @for (evt of events(); track evt.id) {
+              <option [value]="evt.id">{{ evt.title }} — {{ evt.date }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Camera scanner -->
+        <div class="esync-modal-card">
+          <div class="roster-card-header">
+            <div>
+              <span class="action-eyebrow">Camera QR Scanner</span>
+              <h3 class="modal-subtitle">Scan Student Pass</h3>
+            </div>
+            @if (!cameraActive()) {
+              <button type="button" class="primary-pill-btn" [disabled]="busy() || !selectedEventId()" (click)="startCamera()">
+                <ion-icon name="videocam-outline" aria-hidden="true"></ion-icon>
+                <span>Start Camera</span>
+              </button>
+            } @else {
+              <button type="button" class="row-action-btn remove-btn" (click)="stopCamera()">
+                <ion-icon name="stop-circle-outline" aria-hidden="true"></ion-icon>
+                <span>Stop</span>
+              </button>
+            }
+          </div>
+
+          @if (cameraError()) {
+            <div class="esync-conflict-banner" role="alert">
+              <span>{{ cameraError() }}</span>
+            </div>
+          }
+
+          <div class="camera-viewport" [class.active]="cameraActive()">
+            <video #qrVideo class="camera-video" playsinline muted aria-label="Camera preview"></video>
+            @if (!cameraActive()) {
+              <div class="camera-standby">
+                <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+                <span>Tap "Start Camera" to scan a student's QR pass</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Scan outcome -->
+        <div aria-live="assertive" role="status">
+          @if (busy()) {
+            <div class="esync-modal-card"><p class="empty-copy">Verifying badge…</p></div>
+          }
+          @if (outcome(); as o) {
+            @if (o.kind === 'ok') {
+              <div class="esync-modal-card">
+                <div class="scan-student-header">
+                  <div class="scan-identity-wrap">
+                    <div class="esync-roster-avatar">
+                      @if (o.result.registration.avatarUrl) {
+                        <img [src]="o.result.registration.avatarUrl" alt="" class="esync-avatar-img" />
+                      } @else {
+                        <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+                      }
+                    </div>
+                    <div>
+                      <span class="action-eyebrow">
+                        {{ o.result.alreadyCheckedIn ? 'Already checked in' : 'Checked in' }}
+                      </span>
+                      <h3 class="modal-subtitle">{{ o.result.registration.studentName }}</h3>
+                      <span class="muted-meta">
+                        {{ eventTitle(o.result.registration.eventId) }}
+                        @if (o.result.registration.studentNumber) {
+                          • ID: {{ o.result.registration.studentNumber }}
+                        }
+                      </span>
+                    </div>
+                  </div>
+                  <ion-badge class="esync-status-badge status-checked">Checked-in</ion-badge>
+                </div>
+                <button type="button" class="primary-pill-btn" (click)="startCamera()">
+                  <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
+                  <span>Scan next</span>
+                </button>
+              </div>
+            } @else {
+              <div class="esync-conflict-banner" role="alert">
+                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                <span>{{ o.message }}</span>
+              </div>
+            }
+          }
+        </div>
+
+        <!-- Manual lookup fallback -->
+        <div class="esync-modal-card">
+          <label class="field-label" for="manualLookup">Manual lookup (student number or name)</label>
+          <div class="scan-input-row">
+            <input
+              id="manualLookup"
+              type="search"
+              class="dark-input"
+              autocomplete="off"
+              aria-describedby="manualLookupHint"
+              [ngModel]="lookupQuery()"
+              (ngModelChange)="lookupQuery.set($event)"
+              placeholder="e.g. 20-1234 or Juan" />
+          </div>
+          <span id="manualLookupHint" class="muted-meta">
+            Use only when a student cannot show their QR pass. Manual check-ins are logged.
+          </span>
+
+          @if (lookupQuery().trim().length >= 2 && lookupResults().length === 0) {
+            <p class="empty-copy">No registration for "{{ lookupQuery() }}" in this event.</p>
+          }
+          <div class="roster-rows">
+            @for (reg of lookupResults(); track reg.id) {
+              <div class="roster-row">
+                <div class="roster-row-info">
+                  <strong>{{ reg.studentName }}</strong>
+                  <span>{{ reg.studentNumber }}</span>
+                </div>
+                <div class="roster-row-actions">
+                  <ion-badge
+                    class="esync-status-badge"
+                    [class.status-checked]="reg.status === 'Checked-in'"
+                    [class.status-registered]="reg.status === 'Registered'">
+                    {{ reg.status }}
+                  </ion-badge>
+                  @if (reg.status !== 'Checked-in') {
+                    <button type="button" class="row-action-btn check-btn" (click)="manualCheckIn(reg)">
+                      Check In
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

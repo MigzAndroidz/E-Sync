@@ -1,0 +1,111 @@
+<ion-modal [isOpen]="isOpen()" cssClass="esync-modal" (didDismiss)="closed.emit()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar class="esync-modal-toolbar">
+        <ion-title>ITlympics Events ({{ events().length }})</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closed.emit()" aria-label="Close event registration">
+            <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="esync-modal-content">
+      <div class="esync-modal-body">
+        <div class="esync-modal-card" role="search">
+          <div class="catalog-search-box">
+            <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+            <input
+              type="search"
+              class="catalog-search-input"
+              aria-label="Search events"
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event)"
+              placeholder="Search events, venues, or categories..." />
+          </div>
+          <div class="category-filter-row" role="group" aria-label="Filter by category">
+            @for (cat of categories(); track cat) {
+              <button
+                type="button"
+                class="filter-chip-btn"
+                [class.active]="category() === cat"
+                [attr.aria-pressed]="category() === cat"
+                (click)="category.set(cat)">
+                {{ cat }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <p class="muted-meta" aria-live="polite">{{ filtered().length }} events</p>
+
+        @for (evt of filtered(); track evt.id) {
+          <article class="esync-modal-card" [attr.aria-labelledby]="'evt-' + evt.id">
+            <div class="esync-modal-card-top">
+              <div>
+                <span class="esync-category-chip">{{ evt.category }}</span>
+                <h3 class="esync-modal-event-title" [id]="'evt-' + evt.id">{{ evt.title }}</h3>
+              </div>
+              <span class="esync-slots-pill" [class.slots-low]="slots(evt) <= 5">
+                {{ slots(evt) }} / {{ evt.capacity }} slots left
+              </span>
+            </div>
+
+            @if (evt.description) {
+              <p class="event-desc">{{ evt.description }}</p>
+            }
+
+            <div class="esync-meta-grid">
+              <div class="esync-meta-row">
+                <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-value">{{ formatDate(evt.date) }}</span>
+              </div>
+              <div class="esync-meta-row">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-value">{{ evt.time }}</span>
+              </div>
+              <div class="esync-meta-row">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-value">{{ evt.venue }}</span>
+              </div>
+            </div>
+
+            @if (conflicts(evt).length) {
+              <div class="esync-conflict-banner">
+                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                <span>Overlaps with: {{ conflicts(evt).join(', ') }}</span>
+              </div>
+            }
+
+            <div class="modal-card-actions">
+              @if (registration(evt.id); as reg) {
+                <button
+                  type="button"
+                  class="modal-action-btn cancel-btn"
+                  [disabled]="reg.status === 'Checked-in' || pendingId() === evt.id"
+                  (click)="toggle(evt)">
+                  <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ reg.status === 'Checked-in' ? 'Checked-in (Locked)' : 'Cancel Registration' }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="modal-action-btn register-btn"
+                  [disabled]="slots(evt) <= 0 || pendingId() === evt.id"
+                  (click)="toggle(evt)">
+                  <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ slots(evt) <= 0 ? 'Event Full' : 'Register' }}</span>
+                </button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="esync-empty-state">
+            <p class="empty-copy">No events match "{{ query() }}".</p>
+          </div>
+        }
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

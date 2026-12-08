@@ -1,0 +1,65 @@
+<ion-modal [isOpen]="isOpen()" cssClass="esync-modal" (didDismiss)="closed.emit()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar class="esync-modal-toolbar">
+        <ion-title>Registration Analytics</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closed.emit()" aria-label="Close analytics">
+            <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="esync-modal-content">
+      <div class="esync-modal-body">
+        <div class="esync-modal-card">
+          <h3 class="modal-subtitle">Overall Participation ({{ events().length }} Events)</h3>
+          <div class="analytics-summary-grid">
+            <div class="stat-card">
+              <span class="stat-val">{{ registrations().length }}</span>
+              <span class="stat-lbl">Total Signups</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-val">{{ checkedInPct() }}%</span>
+              <span class="stat-lbl">Checked-in</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-val">{{ pendingPct() }}%</span>
+              <span class="stat-lbl">Pending</span>
+            </div>
+          </div>
+        </div>
+
+        @for (item of items(); track item.event.id) {
+          <div class="esync-modal-card">
+            <div class="roster-card-header">
+              <div>
+                <span class="action-eyebrow">{{ item.event.category }}</span>
+                <h3 class="modal-subtitle">{{ item.event.title }}</h3>
+              </div>
+              <span class="muted-meta">{{ item.registeredCount }} / {{ item.event.capacity }} filled</span>
+            </div>
+
+            <div class="progress-block">
+              <div class="progress-label-row">
+                <span [id]="'cap-' + item.event.id">Capacity Utilization</span>
+                <strong>{{ item.fillRatePct }}%</strong>
+              </div>
+              <ion-progress-bar
+                class="esync-progress-bar"
+                [value]="item.fillRatePct / 100"
+                [attr.aria-labelledby]="'cap-' + item.event.id">
+              </ion-progress-bar>
+            </div>
+
+            <div class="analytics-split-row">
+              <span class="split-checked">Checked-in: {{ item.checkedInCount }} ({{ item.checkInPct }}%)</span>
+              <span class="split-pending">Pending: {{ item.pendingCount }} ({{ item.pendingPct }}%)</span>
+            </div>
+          </div>
+        }
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

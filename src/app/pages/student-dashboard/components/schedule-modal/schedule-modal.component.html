@@ -1,0 +1,77 @@
+<ion-modal [isOpen]="isOpen()" cssClass="esync-modal" (didDismiss)="closed.emit()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar class="esync-modal-toolbar">
+        <ion-title>My Event Schedule</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closed.emit()" aria-label="Close schedule">
+            <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+  <ion-content class="esync-modal-content">
+    <div class="esync-modal-body">
+      @if (items().length === 0) {
+        <div class="esync-empty-state">
+          <ion-icon name="calendar-outline" class="empty-icon" aria-hidden="true"></ion-icon>
+          <p class="empty-copy">You haven't registered for any events yet</p>
+          <button
+            type="button"
+            class="empty-cta-btn"
+            (click)="browse.emit()">
+            + Register for Events
+          </button>
+        </div>
+      } @else {
+        <p class="esync-modal-lead">
+          Chronological timetable of your registered ITlympics events.
+        </p>
+
+        @for (item of items(); track item.registration.id) {
+          <article class="esync-modal-card" [class.conflict-card]="item.hasConflict">
+            <div class="esync-modal-card-top">
+              <div>
+                <span class="esync-category-chip">{{ item.event.category }}</span>
+                <h3 class="esync-modal-event-title">{{ item.event.title }}</h3>
+              </div>
+              <ion-badge
+                class="esync-status-badge"
+                [class.status-checked]="item.registration.status === 'Checked-in'"
+                [class.status-registered]="item.registration.status === 'Registered'">
+                {{ item.registration.status }}
+              </ion-badge>
+            </div>
+
+            <div class="esync-meta-grid">
+              <div class="esync-meta-row">
+                <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-label">Date:</span>
+                <span class="esync-meta-value">{{ formatDate(item.event.date) }}</span>
+              </div>
+              <div class="esync-meta-row">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-label">Time:</span>
+                <span class="esync-meta-value">{{ item.event.time }}</span>
+              </div>
+              <div class="esync-meta-row">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-label">Venue:</span>
+                <span class="esync-meta-value">{{ item.event.venue }}</span>
+              </div>
+            </div>
+
+            @if (item.hasConflict) {
+              <div class="esync-conflict-banner">
+                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                <span>Time conflict with: {{ item.conflictWithTitles.join(', ') }}</span>
+              </div>
+            }
+          </article>
+        }
+      }
+    </div>
+  </ion-content>
+  </ng-template>
+</ion-modal>
