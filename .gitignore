@@ -81,3 +81,6 @@ ui-debug.log
 service-account*.json
 google-services.json
 GoogleService-Info.plist
+
+# Firebase Hosting deploy cache
+.firebase/
