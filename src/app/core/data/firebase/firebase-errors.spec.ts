@@ -28,3 +28,11 @@ describe('mapFirebaseError', () => {
     expect(mapFirebaseError(e)).toBe(e);
   });
 });
+
+describe('mapFirebaseError (Firestore, Spark mode)', () => {
+  it('maps transaction contention and rules denials', () => {
+    expect(mapFirebaseError(new FirebaseError('aborted', 'x')).message).toMatch(/try again/);
+    expect(mapFirebaseError(new FirebaseError('permission-denied', 'x')).code).toBe('permission-denied');
+    expect(mapFirebaseError(new FirebaseError('unavailable', 'x')).code).toBe('offline');
+  });
+});

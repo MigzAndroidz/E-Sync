@@ -1,5 +1,6 @@
 /**
- * Grants (or revokes) the `admin` custom claim for an existing Firebase Auth user.
+ * Grants (or revokes) admin for an existing Firebase Auth user: sets the `admin` custom claim
+ * (Blaze mode) AND the `admins/{uid}` document (Spark mode), so it works in either mode.
  *
  * Production:
  *   gcloud auth application-default login           # or GOOGLE_APPLICATION_CREDENTIALS=service-account.json
@@ -26,7 +27,10 @@ async function main() {
   initializeApp({ projectId: process.env.GCLOUD_PROJECT });
   const user = await getAuth().getUserByEmail(email.toLowerCase());
   await getAuth().setCustomUserClaims(user.uid, { ...(user.customClaims ?? {}), admin });
-  await getFirestore().collection('users').doc(user.uid).set({ role: admin ? 'admin' : 'student' }, { merge: true });
+  const db = getFirestore();
+  await db.collection('users').doc(user.uid).set({ role: admin ? 'admin' : 'student' }, { merge: true });
+  if (admin) await db.collection('admins').doc(user.uid).set({ email: user.email ?? email, createdAt: new Date().toISOString() });
+  else await db.collection('admins').doc(user.uid).delete();
   console.log(`${admin ? 'Granted' : 'Revoked'} admin for ${email} (uid ${user.uid}).`);
 }
 

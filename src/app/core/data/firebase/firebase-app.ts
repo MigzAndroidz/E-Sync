@@ -18,8 +18,15 @@ import { connectFunctionsEmulator, Functions, getFunctions } from 'firebase/func
 import type { FirebaseStorage } from 'firebase/storage';
 import { InjectionToken } from '@angular/core';
 
+/**
+ * 'spark': free plan, no Cloud Functions/Storage; rules-enforced client transactions.
+ * 'blaze': Cloud Functions callables, HMAC-signed rotating badges, Storage avatars.
+ */
+export type BackendMode = 'spark' | 'blaze';
+
 export interface FirebaseEnvironment {
   production: boolean;
+  backendMode: BackendMode;
   useEmulators: boolean;
   firebase: Record<string, string>;
   firebaseFunctionsRegion: string;
@@ -27,6 +34,7 @@ export interface FirebaseEnvironment {
 }
 
 export interface FirebaseServices {
+  mode: BackendMode;
   app: FirebaseApp;
   auth: Auth;
   db: Firestore;
@@ -72,9 +80,9 @@ export function createFirebase(env: FirebaseEnvironment): FirebaseServices {
     const host = emulatorHost();
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
     connectFirestoreEmulator(db, host, 8080);
-    connectFunctionsEmulator(functions, host, 5001);
+    if (env.backendMode === 'blaze') connectFunctionsEmulator(functions, host, 5001);
   }
-  return { app, auth, db, functions, storage };
+  return { mode: env.backendMode, app, auth, db, functions, storage };
 }
 
 function emulatorHost(): string {

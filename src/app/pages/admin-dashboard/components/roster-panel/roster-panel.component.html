@@ -99,6 +99,22 @@
       <button type="button" class="row-action-btn check-btn" (click)="toggleStatus(reg)">
         {{ reg.status === 'Checked-in' ? 'Revert check-in' : 'Check In' }}
       </button>
+      @if (canManageBadges) {
+        <button
+          type="button"
+          class="row-action-btn"
+          [attr.aria-label]="'Revoke badge of ' + reg.studentName"
+          (click)="revokeBadge(reg)">
+          Revoke badge
+        </button>
+        <button
+          type="button"
+          class="row-action-btn"
+          [attr.aria-label]="'Reissue badge for ' + reg.studentName"
+          (click)="reissueBadge(reg)">
+          Reissue badge
+        </button>
+      }
       <button
         type="button"
         class="row-action-btn remove-btn"

@@ -47,7 +47,7 @@ describe('EventBackend contract (in-memory double)', () => {
     const second = await b.events.checkInWithToken(token, 'evt_web_design');
     expect(second.alreadyCheckedIn).toBe(true);
 
-    b.clock.now = expiresAt + 1;
+    b.clock.now = expiresAt! + 1;
     await expect(b.events.checkInWithToken(token, 'evt_web_design')).rejects.toMatchObject({ code: 'expired-token' });
   });
 

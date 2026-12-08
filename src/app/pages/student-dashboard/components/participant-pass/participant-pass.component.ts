@@ -22,8 +22,9 @@ import { toUserMessage } from '../../../../core/data/app-error';
 export const TOKEN_REFRESH_LEAD_MS = 30_000;
 
 /**
- * Participant pass: shows a short-lived, server-signed QR token for the selected
- * registration and refreshes it automatically before it expires.
+ * Participant pass: shows the QR badge for the selected registration.
+ * Blaze: short-lived server-signed token, refreshed automatically before it expires.
+ * Spark: static random token that organizers can revoke/reissue.
  */
 @Component({
   selector: 'app-participant-pass',
@@ -39,7 +40,9 @@ export class ParticipantPassComponent {
   readonly expanded = signal(false);
   readonly selectedRegId = signal('');
   readonly qrDataUrl = signal('');
+  /** 0 = static (non-expiring) token. */
   readonly expiresAt = signal(0);
+  readonly rotating = computed(() => this.expiresAt() > 0);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly now = signal(Date.now());
@@ -91,8 +94,9 @@ export class ParticipantPassComponent {
         color: { dark: '#0B1930', light: '#FFFFFF' }
       });
       this.qrDataUrl.set(dataUrl);
-      this.expiresAt.set(expiresAt);
+      this.expiresAt.set(expiresAt ?? 0);
       this.now.set(Date.now());
+      if (!expiresAt) return; // static token: nothing to refresh
       const delay = Math.max(5_000, expiresAt - Date.now() - TOKEN_REFRESH_LEAD_MS);
       this.refreshTimer = setTimeout(() => {
         if (this.expanded() && this.selected()?.registration.id === regId) void this.loadToken(regId);

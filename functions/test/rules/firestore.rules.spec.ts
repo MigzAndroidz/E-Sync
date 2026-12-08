@@ -122,10 +122,10 @@ describe('registrations + checkins', () => {
     await assertSucceeds(getDocs(collection(admin(), 'registrations')));
   });
 
-  it('nobody writes registrations or check-ins from the client (Functions only)', async () => {
+  it('students cannot check themselves in; malformed check-ins are rejected', async () => {
     await assertFails(setDoc(doc(student(), 'registrations/e1_stu1'), { uid: 'stu1', eventId: 'e1', status: 'Checked-in' }));
     await assertFails(updateDoc(doc(student(), 'registrations/e1_stu1'), { status: 'Checked-in' }));
-    await assertFails(updateDoc(doc(admin(), 'registrations/e1_stu1'), { status: 'Checked-in' }));
+    await assertFails(updateDoc(doc(admin(), 'registrations/e1_stu1'), { status: 'Bogus' }));
     await assertFails(setDoc(doc(admin(), 'checkins/e1_stu1'), { at: 1 }));
     await assertFails(getDoc(doc(student(), 'checkins/e1_stu1')));
   });

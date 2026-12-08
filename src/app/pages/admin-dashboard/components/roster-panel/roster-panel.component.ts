@@ -25,6 +25,7 @@ export class RosterPanelComponent {
   readonly eventFilter = signal('all');
   readonly statusFilter = signal<'all' | RegistrationStatus>('all');
   readonly saving = signal(false);
+  readonly canManageBadges = this.eventService.supportsBadgeRevocation;
 
   readonly addForm = this.fb.group({
     studentNumber: ['', [Validators.required, Validators.pattern(/^\d{2}-\d{4,6}$/)]],
@@ -73,6 +74,29 @@ export class RosterPanelComponent {
     await this.feedback.run(
       () => this.eventService.setStatus(reg.id, next),
       `${reg.studentName} marked as ${next}.`
+    );
+  }
+
+  async revokeBadge(reg: Registration): Promise<void> {
+    const ok = await this.feedback.confirm(
+      'Revoke Badge',
+      `Revoke ${reg.studentName}'s QR badge for ${this.eventTitle(reg.eventId)}? It will stop working at the gate until you reissue it.`,
+      'Revoke'
+    );
+    if (!ok) return;
+    await this.feedback.run(() => this.eventService.revokeBadge(reg.id), `Badge revoked for ${reg.studentName}.`);
+  }
+
+  async reissueBadge(reg: Registration): Promise<void> {
+    const ok = await this.feedback.confirm(
+      'Reissue Badge',
+      `Issue a new QR badge for ${reg.studentName}? Their old QR (and any screenshot of it) stops working.`,
+      'Reissue'
+    );
+    if (!ok) return;
+    await this.feedback.run(
+      () => this.eventService.regenerateBadge(reg.id),
+      `New badge issued; ${reg.studentName} should reopen their pass.`
     );
   }
 

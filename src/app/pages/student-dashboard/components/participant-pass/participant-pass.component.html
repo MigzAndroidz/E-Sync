@@ -50,10 +50,14 @@
         <button type="button" class="esync-photo-action-btn" (click)="retry()">Retry</button>
       } @else if (expanded() && qrDataUrl()) {
         <span class="qr-slot-title">Show this at the gate</span>
-        <span class="qr-slot-sub">Refreshes automatically • valid {{ secondsLeft() }}s</span>
+        @if (rotating()) {
+          <span class="qr-slot-sub">Refreshes automatically • valid {{ secondsLeft() }}s</span>
+        } @else {
+          <span class="qr-slot-sub">Personal pass • don't share it; organizers can revoke it</span>
+        }
       } @else {
-        <span class="qr-slot-title">Secure rotating pass</span>
-        <span class="qr-slot-sub">Screenshots expire within minutes</span>
+        <span class="qr-slot-title">Secure event pass</span>
+        <span class="qr-slot-sub">Tap "Show My QR" at the entrance</span>
       }
     </div>
   </div>

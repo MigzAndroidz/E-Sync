@@ -6,6 +6,11 @@
 // secret in this file.
 export const environment = {
   production: true,
+  /**
+   * 'spark': free plan (no Cloud Functions / Storage) - rules-enforced client transactions.
+   * 'blaze': Cloud Functions callables + signed rotating badges + Storage avatars. See README.
+   */
+  backendMode: 'spark' as 'spark' | 'blaze',
   useEmulators: false,
   firebase: {
     apiKey: 'AIzaSyDFZAo2IQTEZMZe7pyibuFi_xeokCfCxoo',

@@ -50,6 +50,8 @@ async function main() {
       existing ??
       (await auth.createUser({ email: acc.email, password: acc.password, displayName: acc.firstName }));
     await auth.setCustomUserClaims(user.uid, { admin: acc.admin });
+    // Spark-mode admin marker (rules accept either the claim or this doc).
+    if (acc.admin) await db.collection('admins').doc(user.uid).set({ email: acc.email, createdAt: new Date().toISOString() });
     await db.collection('users').doc(user.uid).set({
       firstName: acc.firstName,
       lastName: acc.lastName,
