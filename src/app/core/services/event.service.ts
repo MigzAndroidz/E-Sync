@@ -9,6 +9,7 @@ export class EventService {
   private readonly backend = inject(EventBackend);
 
   readonly events$: Observable<EsyncEvent[]> = this.backend.events$;
+  readonly supportsBadgeRevocation = this.backend.supportsBadgeRevocation;
 
   myRegistrations$(uid: string): Observable<Registration[]> {
     return this.backend.myRegistrations$(uid);
@@ -52,6 +53,14 @@ export class EventService {
 
   setStatus(registrationId: string, status: RegistrationStatus): Promise<void> {
     return this.backend.adminSetStatus(registrationId, status);
+  }
+
+  revokeBadge(registrationId: string): Promise<void> {
+    return this.backend.revokeBadge(registrationId);
+  }
+
+  regenerateBadge(registrationId: string): Promise<void> {
+    return this.backend.regenerateBadge(registrationId);
   }
 
   checkIn(token: string, eventId: string, scannedAt?: number): Promise<CheckInResult> {

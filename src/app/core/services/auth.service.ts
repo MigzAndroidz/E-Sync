@@ -4,7 +4,7 @@ import { filter, firstValueFrom, Observable } from 'rxjs';
 import { AuthBackend } from '../data/auth-backend';
 import { AppError } from '../data/app-error';
 import { AppUser, RegisterUserData } from '../models';
-import { compressImageFile } from '../util/image-compress';
+import { compressAvatar } from '../util/image-compress';
 
 /** UI-facing auth facade. Pages use this; the concrete backend is injected. */
 @Injectable({ providedIn: 'root' })
@@ -43,7 +43,7 @@ export class AuthService {
   }
 
   async updateAvatar(file: File): Promise<AppUser> {
-    const blob = await compressImageFile(file, 256, 0.82);
+    const blob = await compressAvatar(file);
     return this.backend.updateAvatar(blob);
   }
 

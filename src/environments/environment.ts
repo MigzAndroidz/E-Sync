@@ -3,6 +3,8 @@
 // are needed here. "demo-" project ids are special: the emulators accept them offline.
 export const environment = {
   production: false,
+  /** 'spark' (free plan, no Functions/Storage) or 'blaze' (Cloud Functions + Storage). See README. */
+  backendMode: 'spark' as 'spark' | 'blaze',
   useEmulators: true,
   firebase: {
     apiKey: 'demo-api-key',

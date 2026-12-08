@@ -49,6 +49,9 @@ export function mapFirebaseError(err: unknown): AppError {
     if (err.code === 'permission-denied' || err.code === 'firestore/permission-denied') {
       return new AppError('permission-denied', 'You do not have permission to do that.', err);
     }
+    if (err.code === 'aborted' || err.code === 'failed-precondition') {
+      return new AppError('unknown', 'Many people are doing this right now. Please try again.', err);
+    }
     if (err.code === 'unavailable') {
       return new AppError('offline', 'You are offline. Changes will sync when you reconnect.', err);
     }

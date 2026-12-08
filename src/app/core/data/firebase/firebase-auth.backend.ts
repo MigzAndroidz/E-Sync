@@ -14,6 +14,8 @@ import { AppError } from '../app-error';
 import { AppUser, RegisterUserData, UserRole } from '../../models';
 import { FIREBASE } from './firebase-app';
 import { guard, mapFirebaseError } from './firebase-errors';
+import { hasAdminDoc } from './spark/spark-ops';
+import { blobToDataUrl, MAX_INLINE_AVATAR_BYTES } from '../../util/image-compress';
 
 interface UserDoc {
   firstName: string;
@@ -82,7 +84,7 @@ export class FirebaseAuthBackend extends AuthBackend {
           lastName: data.lastName.trim(),
           studentNumber,
           email,
-          role: 'student', // enforced by firestore.rules; admin is a custom claim set server-side
+          role: 'student', // enforced by firestore.rules; admin = custom claim (Blaze) or admins/{uid} doc (Spark)
           createdAt: new Date().toISOString()
         };
         const batch = writeBatch(this.fb.db);
@@ -123,6 +125,15 @@ export class FirebaseAuthBackend extends AuthBackend {
     return guard(async () => {
       const user = this.fb.auth.currentUser;
       if (!user) throw new AppError('permission-denied', 'Please sign in again.');
+      if (this.fb.mode === 'spark') {
+        // No Cloud Storage on Spark: store the (already ≤ 60 KB) JPEG as a data URL on the profile.
+        if (image && image.size > MAX_INLINE_AVATAR_BYTES) {
+          throw new AppError('invalid-argument', 'Photo is too large. Please choose a smaller image.');
+        }
+        const userRef = doc(this.fb.db, 'users', user.uid);
+        await updateDoc(userRef, { avatarUrl: image ? await blobToDataUrl(image) : deleteField() });
+        return this.loadUser(user);
+      }
       const { deleteObject, getDownloadURL, ref, uploadBytes } = await import('firebase/storage');
       const objectRef = ref(await this.fb.storage(), `avatars/${user.uid}/avatar.jpg`);
       const userRef = doc(this.fb.db, 'users', user.uid);
@@ -154,7 +165,9 @@ export class FirebaseAuthBackend extends AuthBackend {
 
   private async roleFor(fbUser: User): Promise<UserRole> {
     const token = await fbUser.getIdTokenResult();
-    return token.claims['admin'] === true ? 'admin' : 'student';
+    if (token.claims['admin'] === true) return 'admin';
+    // Spark plan: admins are marked by an `admins/{uid}` doc (created in the console/Admin SDK only).
+    return (await hasAdminDoc(this.fb.db, fbUser.uid)) ? 'admin' : 'student';
   }
 }
 
@@ -167,6 +180,6 @@ function toAppUser(fbUser: User, role: UserRole, data: UserDoc | undefined): App
     studentNumber: data?.studentNumber ?? undefined,
     avatarUrl: data?.avatarUrl ?? undefined,
     createdAt: data?.createdAt ?? fbUser.metadata.creationTime ?? new Date().toISOString(),
-    role // authoritative: from the ID token custom claim, never from the profile doc
+    role // authoritative: custom claim or admins/{uid} doc, never the profile doc
   };
 }
