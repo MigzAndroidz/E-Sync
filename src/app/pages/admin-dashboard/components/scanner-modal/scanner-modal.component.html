@@ -27,11 +27,18 @@
           </select>
         </div>
 
+        @if (queue.pending().length > 0) {
+          <div class="esync-conflict-banner" role="status">
+            <span>{{ queue.pending().length }} offline scan(s) waiting to sync.</span>
+            <button type="button" class="row-action-btn" (click)="queue.flush()">Sync now</button>
+          </div>
+        }
+
         <!-- Camera scanner -->
         <div class="esync-modal-card">
           <div class="roster-card-header">
             <div>
-              <span class="action-eyebrow">Camera QR Scanner</span>
+              <span class="action-eyebrow">Camera QR Scanner (signed passes)</span>
               <h3 class="modal-subtitle">Scan Student Pass</h3>
             </div>
             @if (!cameraActive()) {
@@ -96,6 +103,15 @@
                   </div>
                   <ion-badge class="esync-status-badge status-checked">Checked-in</ion-badge>
                 </div>
+                <button type="button" class="primary-pill-btn" (click)="startCamera()">
+                  <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
+                  <span>Scan next</span>
+                </button>
+              </div>
+            } @else if (o.kind === 'queued') {
+              <div class="esync-modal-card">
+                <span class="action-eyebrow">Offline</span>
+                <h3 class="modal-subtitle">Scan saved — will sync when online</h3>
                 <button type="button" class="primary-pill-btn" (click)="startCamera()">
                   <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
                   <span>Scan next</span>

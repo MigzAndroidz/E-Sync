@@ -41,9 +41,12 @@ import { EventService } from '../../../../core/services/event.service';
 import { FeedbackService } from '../../../../core/services/feedback.service';
 import { NativeService } from '../../../../core/services/native.service';
 import { WebQrScanner } from '../../../../core/scanner/web-qr-scanner';
+import { QrScannerService } from '../../../../core/scanner/qr-scanner.service';
+import { CheckInQueueService } from '../../../../core/services/check-in-queue.service';
 
 type ScanOutcome =
   | { kind: 'ok'; result: CheckInResult }
+  | { kind: 'queued' }
   | { kind: 'error'; message: string };
 
 @Component({
@@ -67,6 +70,8 @@ export class ScannerModalComponent {
   private readonly eventService = inject(EventService);
   private readonly feedback = inject(FeedbackService);
   private readonly native = inject(NativeService);
+  private readonly scanner = inject(QrScannerService);
+  readonly queue = inject(CheckInQueueService);
 
   readonly isOpen = input(false);
   readonly events = input<EsyncEvent[]>([]);
@@ -126,6 +131,15 @@ export class ScannerModalComponent {
   async startCamera(): Promise<void> {
     this.cameraError.set('');
     this.outcome.set(null);
+    if (await this.scanner.isNativeAvailable()) {
+      try {
+        const data = await this.scanner.scanNative();
+        if (data) await this.onScanned(data);
+      } catch (err) {
+        this.cameraError.set(toUserMessage(err, 'Scanner unavailable. Use manual lookup below.'));
+      }
+      return;
+    }
     const video = this.video()?.nativeElement;
     if (!video) return;
     try {
@@ -155,7 +169,12 @@ export class ScannerModalComponent {
     }
     this.busy.set(true);
     try {
-      const result = await this.eventService.checkIn(token, eventId, Date.now());
+      const result = await this.queue.checkIn(token, eventId, Date.now());
+      if (result === 'queued') {
+        this.outcome.set({ kind: 'queued' });
+        await this.native.tap();
+        return;
+      }
       this.outcome.set({ kind: 'ok', result });
       if (result.alreadyCheckedIn) {
         await this.native.warning();

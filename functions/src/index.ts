@@ -4,6 +4,8 @@ import { FieldValue, getFirestore, Transaction } from 'firebase-admin/firestore'
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { defineSecret } from 'firebase-functions/params';
+import { issueBadgeToken, verifyBadgeToken } from './badge-token.js';
 import {
   checkCanCancel,
   checkCanRegister,
@@ -20,6 +22,9 @@ const db = getFirestore();
 
 /** Region closest to the Philippines. Keep in sync with environment.firebaseFunctionsRegion. */
 setGlobalOptions({ region: 'asia-southeast1', maxInstances: 10 });
+
+/** HMAC key for badge tokens: `firebase functions:secrets:set BADGE_SIGNING_SECRET`. */
+const BADGE_SIGNING_SECRET = defineSecret('BADGE_SIGNING_SECRET');
 
 const callOpts = {
   // Set ENFORCE_APP_CHECK=true in functions/.env once App Check is configured for the app.
@@ -123,9 +128,70 @@ export const cancelRegistration = onCall(callOpts, async (req) => {
   return { ok: true };
 });
 
+/** Issues a short-lived HMAC-signed badge token for one of the caller's registrations. */
+export const issueBadge = onCall({ ...callOpts, secrets: [BADGE_SIGNING_SECRET] }, async (req) => {
+  const uid = requireAuth(req);
+  const id = str(req.data, 'registrationId', 300);
+  const snap = await regRef(id).get();
+  const reg = snap.data() as RegistrationDoc | undefined;
+  if (!reg || reg.uid !== uid) throw new HttpsError('not-found', 'Registration not found.');
+  return issueBadgeToken({ registrationId: id, eventId: reg.eventId, uid }, BADGE_SIGNING_SECRET.value());
+});
+
 // ---------------------------------------------------------------------------
 // admin callables
 // ---------------------------------------------------------------------------
+
+/**
+ * Verifies a scanned badge and checks the holder in for `eventId` only.
+ * Idempotent: scanning twice returns alreadyCheckedIn=true.
+ */
+export const checkIn = onCall({ ...callOpts, secrets: [BADGE_SIGNING_SECRET] }, async (req) => {
+  const adminUid = requireAdmin(req);
+  const token = str(req.data, 'token', 2048);
+  const eventId = str(req.data, 'eventId');
+  const scannedAt = typeof req.data?.scannedAt === 'number' ? req.data.scannedAt : undefined;
+
+  const result = verifyBadgeToken(token, BADGE_SIGNING_SECRET.value(), eventId, Date.now(), scannedAt);
+  if (!result.ok) {
+    const messages: Record<typeof result.reason, [string, string]> = {
+      malformed: ['invalid-argument', 'This QR code is not a valid E-Sync badge.'],
+      'bad-signature': ['invalid-argument', 'This QR code is not a valid E-Sync badge.'],
+      expired: ['deadline-exceeded', 'This badge QR has expired. Ask the student to refresh their pass.'],
+      'wrong-event': ['failed-precondition', 'This badge is for a different event.']
+    };
+    const [code, message] = messages[result.reason];
+    throw new HttpsError(code as 'invalid-argument', message, { reason: result.reason });
+  }
+  const { r: regId, u: uid } = result.payload;
+
+  return db.runTransaction(async (tx) => {
+    const ref = regRef(regId);
+    const snap = await tx.get(ref);
+    const reg = snap.data() as (RegistrationDoc & Record<string, unknown>) | undefined;
+    if (!reg || reg.uid !== uid || reg.eventId !== eventId) {
+      throw new HttpsError('not-found', 'Registration no longer exists.');
+    }
+    if (reg.status === 'Checked-in') {
+      return { registration: serialize(regId, reg), alreadyCheckedIn: true };
+    }
+    const checkedInAt = new Date();
+    tx.update(ref, { status: 'Checked-in', checkedInAt, checkedInBy: adminUid });
+    tx.set(db.collection('checkins').doc(regId), {
+      registrationId: regId,
+      eventId,
+      uid,
+      by: adminUid,
+      method: 'qr',
+      at: FieldValue.serverTimestamp(),
+      scannedAt: scannedAt ?? null
+    });
+    return {
+      registration: serialize(regId, { ...reg, status: 'Checked-in', checkedInAt }),
+      alreadyCheckedIn: false
+    };
+  });
+});
 
 /** Admin manual registration by student number (same capacity rules). */
 export const adminAddRegistration = onCall(callOpts, async (req) => {
@@ -227,3 +293,19 @@ export const onUserUpdated = onDocumentUpdated('users/{uid}', async (event) => {
   );
   await writer.close();
 });
+
+function serialize(id: string, reg: Record<string, unknown>) {
+  const toIso = (v: unknown) =>
+    v instanceof Date ? v.toISOString() : (v as { toDate?: () => Date } | null)?.toDate?.().toISOString() ?? null;
+  return {
+    id,
+    uid: reg['uid'],
+    eventId: reg['eventId'],
+    studentName: reg['studentName'],
+    studentNumber: reg['studentNumber'] ?? null,
+    avatarUrl: reg['avatarUrl'] ?? null,
+    status: reg['status'],
+    registeredAt: toIso(reg['registeredAt']),
+    checkedInAt: toIso(reg['checkedInAt'])
+  };
+}

@@ -20,7 +20,7 @@ const FUNCTIONS: Record<string, AppErrorCode> = {
   'functions/permission-denied': 'permission-denied',
   'functions/unauthenticated': 'permission-denied',
   'functions/invalid-argument': 'invalid-argument',
-  'functions/deadline-exceeded': 'expired-token',
+  'functions/deadline-exceeded': 'offline',
   'functions/unavailable': 'offline',
   'functions/internal': 'unknown'
 };
@@ -36,9 +36,10 @@ export function mapFirebaseError(err: unknown): AppError {
       const details = (err as FirebaseError & { details?: { reason?: string } }).details;
       let code = fn;
       if (details?.reason === 'wrong-event') code = 'wrong-event';
+      if (details?.reason === 'expired') code = 'expired-token';
       if (details?.reason === 'malformed' || details?.reason === 'bad-signature') code = 'invalid-token';
       const message =
-        fn === 'offline'
+        code === 'offline'
           ? 'No connection to the server. Please try again when online.'
           : fn === 'unknown'
             ? 'Server error. Please try again.'
