@@ -15,7 +15,8 @@
     "serve": "npm run build && npx -y firebase-tools@15 emulators:start --project demo-esync",
     "deploy": "npx -y firebase-tools@15 deploy --only functions",
     "set-admin": "tsx scripts/set-admin.ts",
-    "seed:emulator": "tsx scripts/seed-emulator.ts"
+    "seed:emulator": "tsx scripts/seed-emulator.ts",
+    "test:integration": "npm run build && node -e \"require('fs').existsSync('.secret.local')||require('fs').copyFileSync('.secret.local.example','.secret.local')\" && npx -y firebase-tools@15 emulators:exec --project demo-esync --only auth,firestore,functions \"vitest run test/integration\""
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",

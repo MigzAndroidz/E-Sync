@@ -16,6 +16,7 @@
     "functions:build": "npm --prefix functions run build",
     "functions:test": "npm --prefix functions test",
     "test:rules": "npm --prefix functions run test:rules",
+    "test:integration": "npm --prefix functions run test:integration",
     "deploy:rules": "npx -y firebase-tools@15 deploy --only firestore:rules,firestore:indexes,storage --project prod",
     "deploy:functions": "npx -y firebase-tools@15 deploy --only functions --project prod",
     "deploy:hosting": "npm run build && npx -y firebase-tools@15 deploy --only hosting --project prod"

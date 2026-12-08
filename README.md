@@ -69,6 +69,7 @@ npm run lint
 npm test                 # app unit tests (Vitest)
 npm run functions:test   # Cloud Functions unit tests (token signing/verification, rules)
 npm run test:rules       # Firestore/Storage security-rules tests (needs Java; runs the emulators)
+npm run test:integration # callable Functions end-to-end on the emulators (capacity races, signed check-in)
 npm run build            # production build → www/
 ```
 
@@ -111,4 +112,4 @@ npx cap open android   # build / run from Android Studio
 
 ## CI
 
-`.github/workflows/ci.yml` runs lint, unit tests and the production build for the app; builds and unit-tests the Cloud Functions; and runs the security-rules tests against the emulators.
+`.github/workflows/ci.yml` runs lint, unit tests and the production build for the app; builds and unit-tests the Cloud Functions; and runs the security-rules and callable integration tests against the emulators (Java 21).
