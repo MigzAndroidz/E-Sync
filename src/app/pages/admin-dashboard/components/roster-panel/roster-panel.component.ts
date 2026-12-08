@@ -69,6 +69,13 @@ export class RosterPanelComponent {
     if (res.ok) this.addForm.reset({ studentNumber: '', eventId });
   }
 
+  async approve(reg: Registration): Promise<void> {
+    await this.feedback.run(
+      () => this.eventService.approveRegistration(reg.id),
+      `Approved ${reg.studentName} for ${this.eventTitle(reg.eventId)}.`
+    );
+  }
+
   async toggleStatus(reg: Registration): Promise<void> {
     const next: RegistrationStatus = reg.status === 'Checked-in' ? 'Registered' : 'Checked-in';
     await this.feedback.run(

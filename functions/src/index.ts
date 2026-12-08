@@ -62,7 +62,12 @@ const eventRef = (id: string) => db.collection('events').doc(id);
 const regRef = (id: string) => db.collection('registrations').doc(id);
 const userRef = (uid: string) => db.collection('users').doc(uid);
 
-async function createRegistrationTx(tx: Transaction, uid: string, eventId: string) {
+async function createRegistrationTx(
+  tx: Transaction,
+  uid: string,
+  eventId: string,
+  initialStatus: 'Pending' | 'Registered' = 'Pending'
+) {
   const ref = regRef(registrationId(eventId, uid));
   const [evtSnap, regSnap, userSnap] = await Promise.all([
     tx.get(eventRef(eventId)),
@@ -82,7 +87,7 @@ async function createRegistrationTx(tx: Transaction, uid: string, eventId: strin
     studentName: `${user['firstName'] ?? ''} ${user['lastName'] ?? ''}`.trim(),
     studentNumber: user['studentNumber'] ?? null,
     avatarUrl: user['avatarUrl'] ?? null,
-    status: 'Registered' as const,
+    status: initialStatus,
     registeredAt: FieldValue.serverTimestamp(),
     checkedInAt: null
   };
@@ -115,7 +120,7 @@ async function deleteRegistrationTx(tx: Transaction, id: string, opts: { allowCh
 export const registerForEvent = onCall(callOpts, async (req) => {
   const uid = requireAuth(req);
   const eventId = str(req.data, 'eventId');
-  return db.runTransaction((tx) => createRegistrationTx(tx, uid, eventId));
+  return db.runTransaction((tx) => createRegistrationTx(tx, uid, eventId, 'Pending'));
 });
 
 /** Cancels the caller's own registration (not allowed after check-in). */
@@ -135,6 +140,9 @@ export const issueBadge = onCall({ ...callOpts, secrets: [BADGE_SIGNING_SECRET] 
   const snap = await regRef(id).get();
   const reg = snap.data() as RegistrationDoc | undefined;
   if (!reg || reg.uid !== uid) throw new HttpsError('not-found', 'Registration not found.');
+  if (reg.status === 'Pending') {
+    throw new HttpsError('permission-denied', 'Registration is still pending admin confirmation.');
+  }
   return issueBadgeToken({ registrationId: id, eventId: reg.eventId, uid }, BADGE_SIGNING_SECRET.value());
 });
 
@@ -172,6 +180,9 @@ export const checkIn = onCall({ ...callOpts, secrets: [BADGE_SIGNING_SECRET] }, 
     if (!reg || reg.uid !== uid || reg.eventId !== eventId) {
       throw new HttpsError('not-found', 'Registration no longer exists.');
     }
+    if (reg.status === 'Pending') {
+      throw new HttpsError('failed-precondition', 'Registration is still pending admin confirmation.');
+    }
     if (reg.status === 'Checked-in') {
       return { registration: serialize(regId, reg), alreadyCheckedIn: true };
     }
@@ -204,7 +215,7 @@ export const adminAddRegistration = onCall(callOpts, async (req) => {
   const sn = await db.collection('studentNumbers').doc(studentNumber).get();
   const uid = sn.data()?.['uid'] as string | undefined;
   if (!uid) throw new HttpsError('not-found', `No student account with number ${studentNumber}.`);
-  return db.runTransaction((tx) => createRegistrationTx(tx, uid, eventId));
+  return db.runTransaction((tx) => createRegistrationTx(tx, uid, eventId, 'Registered'));
 });
 
 export const adminRemoveRegistration = onCall(callOpts, async (req) => {
@@ -219,7 +230,7 @@ export const adminSetStatus = onCall(callOpts, async (req) => {
   const adminUid = requireAdmin(req);
   const id = str(req.data, 'registrationId', 300);
   const status = req.data?.status;
-  if (status !== 'Registered' && status !== 'Checked-in') {
+  if (status !== 'Pending' && status !== 'Registered' && status !== 'Checked-in') {
     throw new HttpsError('invalid-argument', 'Invalid status.');
   }
   await db.runTransaction(async (tx) => {

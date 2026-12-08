@@ -55,6 +55,10 @@ export class EventService {
     return this.backend.adminSetStatus(registrationId, status);
   }
 
+  approveRegistration(registrationId: string): Promise<void> {
+    return this.backend.adminSetStatus(registrationId, 'Registered');
+  }
+
   revokeBadge(registrationId: string): Promise<void> {
     return this.backend.revokeBadge(registrationId);
   }

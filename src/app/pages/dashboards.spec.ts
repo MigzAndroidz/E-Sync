@@ -32,20 +32,35 @@ describe('Dashboards (in-memory backend)', () => {
     await setup(backend);
   });
 
-  it('student dashboard renders profile, pass and live registrations', async () => {
+  it('student dashboard renders profile, locked pending pass, and live registrations until admin approval', async () => {
     await backend.auth.signIn('20-1234', 'student-pass-1');
     const fixture = TestBed.createComponent(StudentDashboardPage);
     fixture.detectChanges();
-    await TestBed.inject(EventService).register('evt_web_design');
+    const events = TestBed.inject(EventService);
+    const reg = await events.register('evt_web_design');
+    expect(reg.status).toBe('Pending');
     await flush();
     fixture.detectChanges();
 
     const page = fixture.componentInstance;
     expect(page.scheduleItems().map((i) => i.event.id)).toEqual(['evt_web_design']);
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    let text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Welcome, Juan!');
     expect(text).toContain('Participant Pass');
     expect(text).toContain('Web Design');
+    expect(text).toContain('Pending Admin Confirmation');
+    expect(text).toContain('QR Pass Locked (Pending Approval)');
+
+    // Admin approves registration -> pass unlocks
+    await backend.auth.signIn('admin@test.dev', 'admin-pass-123');
+    await events.approveRegistration(reg.id);
+    await backend.auth.signIn('20-1234', 'student-pass-1');
+    await flush();
+    fixture.detectChanges();
+
+    text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Registered');
+    expect(text).toContain('Show My QR');
   });
 
   it('admin dashboard shows metrics from live data', async () => {

@@ -38,9 +38,10 @@
               </div>
               <ion-badge
                 class="esync-status-badge"
+                [class.status-pending]="item.registration.status === 'Pending'"
                 [class.status-checked]="item.registration.status === 'Checked-in'"
                 [class.status-registered]="item.registration.status === 'Registered'">
-                {{ item.registration.status }}
+                {{ item.registration.status === 'Pending' ? 'Pending Admin Confirmation' : item.registration.status }}
               </ion-badge>
             </div>
 

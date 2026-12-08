@@ -95,7 +95,12 @@ export async function loadStudent(db: Firestore, uid: string): Promise<StudentRe
 }
 
 /** Registers `student` for `eventId`: registration + badge + counter(+1) in one transaction. */
-export async function registerStudent(db: Firestore, student: StudentRef, eventId: string): Promise<Registration> {
+export async function registerStudent(
+  db: Firestore,
+  student: StudentRef,
+  eventId: string,
+  initialStatus: RegistrationStatus = 'Pending'
+): Promise<Registration> {
   requireOnline();
   const id = registrationId(eventId, student.uid);
   return runTransaction(db, async (tx) => {
@@ -114,7 +119,7 @@ export async function registerStudent(db: Firestore, student: StudentRef, eventI
       eventId,
       studentName: student.studentName,
       studentNumber: student.studentNumber,
-      status: 'Registered',
+      status: initialStatus,
       registeredAt: serverTimestamp(),
       checkedInAt: null,
       badge: token
@@ -133,7 +138,7 @@ export async function registerStudent(db: Firestore, student: StudentRef, eventI
       eventId,
       studentName: student.studentName,
       studentNumber: student.studentNumber,
-      status: 'Registered' as const,
+      status: initialStatus,
       registeredAt: new Date().toISOString()
     };
   });
@@ -169,9 +174,15 @@ export async function removeRegistration(
   });
 }
 
-/** Returns the static badge token for one of the caller's registrations. */
+/** Returns the static badge token for one of the caller's confirmed registrations. */
 export async function readOwnBadge(db: Firestore, id: string): Promise<string> {
   const reg = (await getDoc(regRef(db, id))).data();
+  if (reg?.['status'] === 'Pending') {
+    throw new AppError(
+      'permission-denied',
+      'Your QR Participant Pass is locked until an admin confirms your registration.'
+    );
+  }
   const token = reg?.['badge'];
   if (typeof token !== 'string') {
     throw new AppError('not-found', 'No pass found for this registration. Ask an organizer to reissue it.');
@@ -207,6 +218,12 @@ export async function checkInWithBadge(
     const reg = regSnap.data();
     if (!reg || reg['badge'] !== token) {
       throw new AppError('invalid-token', 'This badge is no longer valid for its registration.');
+    }
+    if (reg['status'] === 'Pending') {
+      throw new AppError(
+        'locked',
+        'This registration is still pending admin confirmation. Approve it in Rosters first.'
+      );
     }
     if (reg['status'] === 'Checked-in') {
       return { registration: toRegistrationModel(regSnap.id, reg), alreadyCheckedIn: true };

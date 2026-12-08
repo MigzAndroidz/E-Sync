@@ -12,7 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { IonIcon, IonRippleEffect, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronForwardOutline, qrCodeOutline, refreshOutline } from 'ionicons/icons';
+import { chevronForwardOutline, lockClosedOutline, qrCodeOutline, refreshOutline } from 'ionicons/icons';
 import QRCode from 'qrcode';
 import { StudentScheduleItem } from '../../../../core/models';
 import { EventService } from '../../../../core/services/event.service';
@@ -56,7 +56,7 @@ export class ParticipantPassComponent {
   private readonly tick = setInterval(() => this.now.set(Date.now()), 1000);
 
   constructor() {
-    addIcons({ chevronForwardOutline, qrCodeOutline, refreshOutline });
+    addIcons({ chevronForwardOutline, lockClosedOutline, qrCodeOutline, refreshOutline });
 
     // (Re)issue a token whenever the pass is opened or the selected registration changes.
     effect(() => {
@@ -64,10 +64,11 @@ export class ParticipantPassComponent {
       const item = this.selected();
       untracked(() => {
         this.clearRefresh();
-        if (open && item && item.registration.status !== 'Checked-in') {
+        if (open && item && item.registration.status === 'Registered') {
           void this.loadToken(item.registration.id);
         } else {
           this.qrDataUrl.set('');
+          this.error.set('');
         }
       });
     });

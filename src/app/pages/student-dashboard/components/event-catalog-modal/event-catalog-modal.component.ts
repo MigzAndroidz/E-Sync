@@ -105,7 +105,9 @@ export class EventCatalogModalComponent {
     this.pendingId.set(evt.id);
     const result = await this.feedback.run<unknown>(
       () => (reg ? this.eventService.cancel(evt.id) : this.eventService.register(evt.id)),
-      reg ? `Cancelled registration for ${evt.title}.` : `Registered for ${evt.title}!`
+      reg
+        ? `Cancelled registration for ${evt.title}.`
+        : `Submitted ${evt.title} — pending Admin confirmation!`
     );
     this.pendingId.set(null);
     if (result.ok && !reg) await this.native.success();

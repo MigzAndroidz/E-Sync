@@ -51,7 +51,7 @@ export class InMemoryEventBackend extends EventBackend {
 
   async registerForEvent(eventId: string): Promise<Registration> {
     const user = this.requireUser();
-    return this.addRegistration(user, eventId);
+    return this.addRegistration(user, eventId, 'Pending');
   }
 
   async cancelRegistration(eventId: string): Promise<void> {
@@ -69,6 +69,12 @@ export class InMemoryEventBackend extends EventBackend {
     const user = this.requireUser();
     const reg = this.store.value.registrations.find((r) => r.id === regId);
     if (!reg || reg.uid !== user.uid) throw new AppError('not-found', 'Registration not found.');
+    if (reg.status === 'Pending') {
+      throw new AppError(
+        'permission-denied',
+        'Your QR Participant Pass is locked until an admin confirms your registration.'
+      );
+    }
     const expiresAt = this.now() + TOKEN_TTL_MS;
     const payload = { r: reg.id, e: reg.eventId, u: reg.uid, x: expiresAt };
     return { token: `dev.${btoa(JSON.stringify(payload))}`, expiresAt };
@@ -107,7 +113,7 @@ export class InMemoryEventBackend extends EventBackend {
     const sn = input.studentNumber.trim().toLowerCase();
     const student = this.store.value.accounts.find((a) => a.user.studentNumber?.toLowerCase() === sn)?.user;
     if (!student) throw new AppError('not-found', `No student account with number ${input.studentNumber}.`);
-    return this.addRegistration(student, input.eventId);
+    return this.addRegistration(student, input.eventId, 'Registered');
   }
 
   async adminRemoveRegistration(regId: string): Promise<void> {
@@ -141,6 +147,9 @@ export class InMemoryEventBackend extends EventBackend {
     }
     const reg = this.store.value.registrations.find((r) => r.id === payload.r && r.uid === payload.u);
     if (!reg) throw new AppError('not-found', 'Registration no longer exists.');
+    if (reg.status === 'Pending') {
+      throw new AppError('locked', 'Registration is still pending admin confirmation.');
+    }
     if (reg.status === 'Checked-in') return { registration: reg, alreadyCheckedIn: true };
     const updated = this.patchRegistration(reg.id, (r) => ({
       ...r,
@@ -152,7 +161,11 @@ export class InMemoryEventBackend extends EventBackend {
 
   // ---- helpers ----
 
-  private addRegistration(student: AppUser, eventId: string): Registration {
+  private addRegistration(
+    student: AppUser,
+    eventId: string,
+    status: RegistrationStatus = 'Pending'
+  ): Registration {
     const s = this.store.value;
     const event = s.events.find((e) => e.id === eventId);
     if (!event) throw new AppError('not-found', 'Event no longer exists.');
@@ -170,7 +183,7 @@ export class InMemoryEventBackend extends EventBackend {
       studentName: `${student.firstName} ${student.lastName}`.trim(),
       studentNumber: student.studentNumber,
       avatarUrl: student.avatarUrl,
-      status: 'Registered',
+      status,
       registeredAt: new Date(this.now()).toISOString()
     };
     this.store.update((st) => ({ ...st, registrations: [...st.registrations, reg] }));

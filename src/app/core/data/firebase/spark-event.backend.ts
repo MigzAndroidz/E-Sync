@@ -49,7 +49,9 @@ export class SparkEventBackend extends EventBackend {
   }
 
   registerForEvent(eventId: string): Promise<Registration> {
-    return guard(async () => ops.registerStudent(this.fb.db, await ops.loadStudent(this.fb.db, this.uid()), eventId));
+    return guard(async () =>
+      ops.registerStudent(this.fb.db, await ops.loadStudent(this.fb.db, this.uid()), eventId, 'Pending')
+    );
   }
 
   cancelRegistration(eventId: string): Promise<void> {
@@ -88,7 +90,12 @@ export class SparkEventBackend extends EventBackend {
 
   adminAddRegistration(input: { studentNumber: string; eventId: string }): Promise<Registration> {
     return guard(async () =>
-      ops.registerStudent(this.fb.db, await ops.studentByNumber(this.fb.db, input.studentNumber.trim()), input.eventId)
+      ops.registerStudent(
+        this.fb.db,
+        await ops.studentByNumber(this.fb.db, input.studentNumber.trim()),
+        input.eventId,
+        'Registered'
+      )
     );
   }
 

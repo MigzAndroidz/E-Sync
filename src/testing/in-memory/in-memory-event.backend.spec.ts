@@ -32,9 +32,16 @@ describe('EventBackend contract (in-memory double)', () => {
     await expect(b.events.adminSetStatus('x', 'Checked-in')).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
-  it('checks in only for the bound event, is idempotent, and rejects expired/forged tokens', async () => {
+  it('requires admin approval before issuing badge QR and checking in, and rejects expired/forged tokens', async () => {
     await b.auth.signIn('20-0001', 'password-a');
     const reg = await b.events.registerForEvent('evt_web_design');
+    expect(reg.status).toBe('Pending');
+    await expect(b.events.issueBadgeToken(reg.id)).rejects.toMatchObject({ code: 'permission-denied' });
+
+    await b.auth.signIn('admin@t.dev', 'password-admin');
+    await b.events.adminSetStatus(reg.id, 'Registered');
+
+    await b.auth.signIn('20-0001', 'password-a');
     const { token, expiresAt } = await b.events.issueBadgeToken(reg.id);
 
     await b.auth.signIn('admin@t.dev', 'password-admin');

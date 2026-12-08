@@ -60,6 +60,7 @@
       <label class="field-label" for="rosterStatusFilter">Status</label>
       <select id="rosterStatusFilter" class="dark-input" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
         <option value="all">All Statuses</option>
+        <option value="Pending">Pending</option>
         <option value="Registered">Registered</option>
         <option value="Checked-in">Checked-in</option>
       </select>
@@ -89,6 +90,7 @@
       </div>
       <ion-badge
         class="esync-status-badge"
+        [class.status-pending]="reg.status === 'Pending'"
         [class.status-checked]="reg.status === 'Checked-in'"
         [class.status-registered]="reg.status === 'Registered'">
         {{ reg.status }}
@@ -96,24 +98,30 @@
     </div>
 
     <div class="roster-btn-bar">
-      <button type="button" class="row-action-btn check-btn" (click)="toggleStatus(reg)">
-        {{ reg.status === 'Checked-in' ? 'Revert check-in' : 'Check In' }}
-      </button>
-      @if (canManageBadges) {
-        <button
-          type="button"
-          class="row-action-btn"
-          [attr.aria-label]="'Revoke badge of ' + reg.studentName"
-          (click)="revokeBadge(reg)">
-          Revoke badge
+      @if (reg.status === 'Pending') {
+        <button type="button" class="row-action-btn check-btn" (click)="approve(reg)">
+          Approve
         </button>
-        <button
-          type="button"
-          class="row-action-btn"
-          [attr.aria-label]="'Reissue badge for ' + reg.studentName"
-          (click)="reissueBadge(reg)">
-          Reissue badge
+      } @else {
+        <button type="button" class="row-action-btn check-btn" (click)="toggleStatus(reg)">
+          {{ reg.status === 'Checked-in' ? 'Revert check-in' : 'Check In' }}
         </button>
+        @if (canManageBadges) {
+          <button
+            type="button"
+            class="row-action-btn"
+            [attr.aria-label]="'Revoke badge of ' + reg.studentName"
+            (click)="revokeBadge(reg)">
+            Revoke badge
+          </button>
+          <button
+            type="button"
+            class="row-action-btn"
+            [attr.aria-label]="'Reissue badge for ' + reg.studentName"
+            (click)="reissueBadge(reg)">
+            Reissue badge
+          </button>
+        }
       }
       <button
         type="button"

@@ -29,7 +29,7 @@ export interface EsyncEvent {
 
 export type EventInput = Omit<EsyncEvent, 'id' | 'registeredCount'>;
 
-export type RegistrationStatus = 'Registered' | 'Checked-in';
+export type RegistrationStatus = 'Pending' | 'Registered' | 'Checked-in';
 
 export interface Registration {
   /** Deterministic id: `${eventId}_${uid}` (one registration per student per event). */

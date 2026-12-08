@@ -9,7 +9,7 @@ export interface EventDoc {
 export interface RegistrationDoc {
   uid: string;
   eventId: string;
-  status: 'Registered' | 'Checked-in';
+  status: 'Pending' | 'Registered' | 'Checked-in';
 }
 
 export type RuleViolation =

@@ -192,6 +192,12 @@ ion-modal.esync-modal {
   border: 1px solid rgba(56, 189, 248, 0.4);
 }
 
+.esync-status-badge.status-pending {
+  --background: var(--esync-warning-soft);
+  --color: #ffbe7b;
+  border: 1px solid var(--esync-orange-border);
+}
+
 .esync-meta-grid {
   width: 100%;
   display: flex;

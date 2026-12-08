@@ -75,14 +75,24 @@ beforeEach(async () => {
 });
 
 describe('spark: registration + counter', () => {
-  it('a student registers themselves; counter +1; a badge is created for them', async () => {
-    const reg = await ops.registerStudent(ctx('stu1'), me(1), 'e1');
+  it('a student registers themselves as Pending; counter +1; badge unlocks after admin approval', async () => {
+    const reg = await ops.registerStudent(ctx('stu1'), me(1), 'e1', 'Pending');
     expect(reg.id).toBe('e1_stu1');
+    expect(reg.status).toBe('Pending');
     expect(await count('e1')).toBe(1);
+    expect(await codeOf(ops.readOwnBadge(ctx('stu1'), 'e1_stu1'))).toBe('permission-denied');
+
+    await ops.setRegistrationStatus(adminDb(), 'adm1', 'e1_stu1', 'Registered');
     const token = await ops.readOwnBadge(ctx('stu1'), 'e1_stu1');
     expect(token).toMatch(ops.BADGE_TOKEN_PATTERN);
     const badge = (await getDoc(doc(adminDb(), 'badges', token))).data();
     expect(badge).toMatchObject({ regId: 'e1_stu1', eventId: 'e1', uid: 'stu1', revoked: false });
+  });
+
+  it('cannot self-register directly as Registered or self-approve', async () => {
+    await assertFails(ops.registerStudent(ctx('stu1'), me(1), 'e1', 'Registered'));
+    await ops.registerStudent(ctx('stu1'), me(1), 'e1', 'Pending');
+    await assertFails(updateDoc(doc(ctx('stu1'), 'registrations/e1_stu1'), { status: 'Registered' }));
   });
 
   it('cannot register someone else', async () => {
@@ -98,7 +108,7 @@ describe('spark: registration + counter', () => {
     const token = ops.newBadgeToken();
     const b = writeBatch(db);
     b.set(doc(db, 'registrations/e1_stu1'), {
-      uid: 'stu1', eventId: 'e1', studentName: 'x', studentNumber: sn(1), status: 'Registered',
+      uid: 'stu1', eventId: 'e1', studentName: 'x', studentNumber: sn(1), status: 'Pending',
       registeredAt: serverTimestamp(), checkedInAt: null, badge: token
     });
     b.set(doc(db, 'badges', token), { regId: 'e1_stu1', eventId: 'e1', uid: 'stu1', revoked: false, createdAt: serverTimestamp() });
@@ -119,7 +129,7 @@ describe('spark: registration + counter', () => {
       const token = ops.newBadgeToken();
       const b = writeBatch(db);
       b.set(doc(db, 'registrations/e1_stu1'), {
-        uid: 'stu1', eventId: 'e1', studentName: 'S', studentNumber: sn(1), status: 'Registered',
+        uid: 'stu1', eventId: 'e1', studentName: 'S', studentNumber: sn(1), status: 'Pending',
         registeredAt: serverTimestamp(), checkedInAt: null, badge: token
       });
       b.set(doc(db, 'badges', token), { regId: 'e1_stu1', eventId: 'e1', uid: 'stu1', revoked: false, createdAt: serverTimestamp() });
@@ -149,7 +159,7 @@ describe('spark: registration + counter', () => {
     const token = ops.newBadgeToken();
     const b = writeBatch(db);
     b.set(doc(db, 'registrations/small_stu2'), {
-      uid: 'stu2', eventId: 'small', studentName: 'S', studentNumber: sn(2), status: 'Registered',
+      uid: 'stu2', eventId: 'small', studentName: 'S', studentNumber: sn(2), status: 'Pending',
       registeredAt: serverTimestamp(), checkedInAt: null, badge: token
     });
     b.set(doc(db, 'badges', token), { regId: 'small_stu2', eventId: 'small', uid: 'stu2', revoked: false, createdAt: serverTimestamp() });
@@ -169,13 +179,14 @@ describe('spark: registration + counter', () => {
   });
 
   it('cancel decrements, removes the badge, and is locked after check-in', async () => {
-    await ops.registerStudent(ctx('stu1'), me(1), 'e1');
+    await ops.registerStudent(ctx('stu1'), me(1), 'e1', 'Pending');
+    await ops.setRegistrationStatus(adminDb(), 'adm1', 'e1_stu1', 'Registered');
     const token = await ops.readOwnBadge(ctx('stu1'), 'e1_stu1');
     await ops.removeRegistration(ctx('stu1'), 'e1_stu1', { asAdmin: false, callerUid: 'stu1' });
     expect(await count('e1')).toBe(0);
     expect((await getDoc(doc(adminDb(), 'badges', token))).exists()).toBe(false);
 
-    await ops.registerStudent(ctx('stu1'), me(1), 'e1');
+    await ops.registerStudent(ctx('stu1'), me(1), 'e1', 'Pending');
     await ops.setRegistrationStatus(adminDb(), 'adm1', 'e1_stu1', 'Checked-in');
     expect(await codeOf(ops.removeRegistration(ctx('stu1'), 'e1_stu1', { asAdmin: false, callerUid: 'stu1' }))).toBe('locked');
     const db = ctx('stu1');
@@ -190,21 +201,23 @@ describe('spark: registration + counter', () => {
 
   it('admins add/remove existing students under the same counter rules', async () => {
     const s = await ops.studentByNumber(adminDb(), sn(3));
-    await ops.registerStudent(adminDb(), s, 'e1');
+    await ops.registerStudent(adminDb(), s, 'e1', 'Registered');
     expect(await count('e1')).toBe(1);
     await ops.setRegistrationStatus(adminDb(), 'adm1', 'e1_stu3', 'Checked-in');
     await ops.removeRegistration(adminDb(), 'e1_stu3', { asAdmin: true, callerUid: 'adm1' });
     expect(await count('e1')).toBe(0);
     expect(await codeOf(ops.studentByNumber(adminDb(), '99-9999'))).toBe('not-found');
     // non-student accounts (no student number) can't be registered
-    await assertFails(ops.registerStudent(adminDb(), { uid: 'adm1', studentName: 'Ada', studentNumber: '20-0000' }, 'e1'));
+    await assertFails(ops.registerStudent(adminDb(), { uid: 'adm1', studentName: 'Ada', studentNumber: '20-0000' }, 'e1', 'Registered'));
   });
 });
 
 describe('spark: badges + check-in', () => {
   beforeEach(async () => {
-    await ops.registerStudent(ctx('stu1'), me(1), 'e1');
-    await ops.registerStudent(ctx('stu2'), me(2), 'e1');
+    await ops.registerStudent(ctx('stu1'), me(1), 'e1', 'Pending');
+    await ops.registerStudent(ctx('stu2'), me(2), 'e1', 'Pending');
+    await ops.setRegistrationStatus(adminDb(), 'adm1', 'e1_stu1', 'Registered');
+    await ops.setRegistrationStatus(adminDb(), 'adm1', 'e1_stu2', 'Registered');
   });
 
   it('admin check-in is event-bound and idempotent', async () => {

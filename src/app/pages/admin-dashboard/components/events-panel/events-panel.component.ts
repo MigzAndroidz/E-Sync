@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, createOutline, sparklesOutline, trashOutline } from 'ionicons/icons';
+import { OFFICIAL_ITLYMPICS_EVENTS } from '../../../../core/data/seed/itlympics-events';
 import { EsyncEvent, EventInput } from '../../../../core/models';
 import { EventService } from '../../../../core/services/event.service';
 import { FeedbackService } from '../../../../core/services/feedback.service';
@@ -50,6 +51,11 @@ export class EventsPanelComponent {
     { title: 'IT Film Fest', category: 'Design & Multimedia' }
   ];
 
+  readonly missingPresets = computed(() => {
+    const existing = new Set(this.events().map((e) => e.title.trim().toLowerCase()));
+    return OFFICIAL_ITLYMPICS_EVENTS.filter((e) => !existing.has(e.title.trim().toLowerCase()));
+  });
+
   readonly form = this.fb.group({
     title: [EMPTY_EVENT.title, [Validators.required, Validators.minLength(3)]],
     category: [EMPTY_EVENT.category, [Validators.required]],
@@ -61,7 +67,25 @@ export class EventsPanelComponent {
   });
 
   constructor() {
-    addIcons({ addOutline, createOutline, trashOutline });
+    addIcons({ addOutline, createOutline, sparklesOutline, trashOutline });
+  }
+
+  async seedAllEvents(): Promise<void> {
+    const missing = this.missingPresets();
+    if (missing.length === 0) return;
+
+    const categoryMap = new Map(this.presetEvents.map((p) => [p.title, p.category]));
+    this.saving.set(true);
+    await this.feedback.run(async () => {
+      for (const item of missing) {
+        const { id: _ignored, ...rest } = item;
+        await this.eventService.createEvent({
+          ...rest,
+          category: categoryMap.get(rest.title) ?? rest.category
+        });
+      }
+    }, `Seeded ${missing.length} ITlympics event${missing.length === 1 ? '' : 's'}.`);
+    this.saving.set(false);
   }
 
   async save(): Promise<void> {

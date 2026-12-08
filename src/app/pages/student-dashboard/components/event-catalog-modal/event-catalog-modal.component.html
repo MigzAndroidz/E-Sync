@@ -80,6 +80,11 @@
 
             <div class="modal-card-actions">
               @if (registration(evt.id); as reg) {
+                @if (reg.status === 'Pending') {
+                  <span class="esync-status-badge status-pending" style="display:inline-block;margin-bottom:8px;">
+                    Pending Admin Confirmation
+                  </span>
+                }
                 <button
                   type="button"
                   class="modal-action-btn cancel-btn"

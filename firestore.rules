@@ -154,11 +154,22 @@ service cloud.firestore {
           && exists(userPath(d.uid))
           && d.studentNumber == get(userPath(d.uid)).data.studentNumber
           && d.studentName is string && d.studentName.size() <= 130
-          && d.status == 'Registered'
+          && ((isAdmin() && d.status in ['Pending', 'Registered'])
+              || (!isAdmin() && d.uid == request.auth.uid && d.status == 'Pending'))
           && d.registeredAt == request.time
           && d.checkedInAt == null
           && validBadgeFor(d.badge, regId, d.uid, d.eventId)
           && counterMoved(d.eventId, regId, 1);
+      }
+
+      function validRegistrationUpdate(d) {
+        return onlyChanges(['status', 'checkedInAt', 'checkedInBy', 'badge'])
+          && d.status in ['Pending', 'Registered', 'Checked-in']
+          && (d.get('checkedInAt', null) == null || d.checkedInAt is timestamp)
+          && (d.get('checkedInBy', null) == null
+              || (d.checkedInBy is string && d.checkedInBy.size() >= 1 && d.checkedInBy.size() <= 128))
+          && (d.get('badge', null) == resource.data.get('badge', null)
+              || validBadgeFor(d.badge, regId, resource.data.uid, resource.data.eventId));
       }
 
       // `get` also covers the caller's own not-yet-existing id (read inside the register transaction).
@@ -169,17 +180,13 @@ service cloud.firestore {
 
       allow create: if signedIn() && validNewRegistration(request.resource.data);
 
-      // Check-in / revert / badge reissue: admins only.
-      allow update: if isAdmin()
-        && onlyChanges(['status', 'checkedInAt', 'checkedInBy', 'badge'])
-        && request.resource.data.status in ['Registered', 'Checked-in']
-        && (request.resource.data.get('badge', null) == resource.data.get('badge', null)
-            || validBadgeFor(request.resource.data.badge, regId, resource.data.uid, resource.data.eventId));
+      // Approval / check-in / revert / badge reissue: admins only.
+      allow update: if isAdmin() && validRegistrationUpdate(request.resource.data);
 
-      // Students cancel their own (not after check-in); admins remove any. Counter -1 in the same
-      // write, except when the event itself is gone (admin cleanup after deleting an event).
+      // Students cancel their own (while Pending or Registered, not after check-in); admins remove any.
+      // Counter -1 in the same write, except when the event itself is gone (admin cleanup after deleting an event).
       allow delete: if signedIn()
-        && (isAdmin() || (resource.data.uid == request.auth.uid && resource.data.status == 'Registered'))
+        && (isAdmin() || (resource.data.uid == request.auth.uid && resource.data.status in ['Pending', 'Registered']))
         && (counterMoved(resource.data.eventId, regId, -1)
             || (isAdmin() && !existsAfter(eventPath(resource.data.eventId))));
     }

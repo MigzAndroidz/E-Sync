@@ -56,6 +56,22 @@
     @if (editingId()) {
       <button type="button" class="row-action-btn" (click)="cancelEdit()">Cancel Edit</button>
     }
+    @if (!editingId()) {
+      <button
+        type="button"
+        class="row-action-btn check-btn"
+        [disabled]="saving() || missingPresets().length === 0"
+        (click)="seedAllEvents()">
+        <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+        <span>
+          {{
+            missingPresets().length === 0
+              ? 'All 15 Events Seeded'
+              : 'Seed All 15 Events (' + missingPresets().length + ' left)'
+          }}
+        </span>
+      </button>
+    }
   </div>
 </form>
 

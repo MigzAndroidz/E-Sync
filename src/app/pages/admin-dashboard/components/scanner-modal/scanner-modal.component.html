@@ -157,14 +157,17 @@
                 <div class="roster-row-actions">
                   <ion-badge
                     class="esync-status-badge"
+                    [class.status-pending]="reg.status === 'Pending'"
                     [class.status-checked]="reg.status === 'Checked-in'"
                     [class.status-registered]="reg.status === 'Registered'">
                     {{ reg.status }}
                   </ion-badge>
-                  @if (reg.status !== 'Checked-in') {
+                  @if (reg.status === 'Registered') {
                     <button type="button" class="row-action-btn check-btn" (click)="manualCheckIn(reg)">
                       Check In
                     </button>
+                  } @else if (reg.status === 'Pending') {
+                    <span class="muted-meta">Approve in Rosters first</span>
                   }
                 </div>
               </div>
