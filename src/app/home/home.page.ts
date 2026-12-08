@@ -13,7 +13,8 @@ import {
   IonInput,
   IonSpinner,
   LoadingController,
-  ToastController
+  ToastController,
+  ViewWillLeave
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -32,6 +33,9 @@ import {
   logOutOutline
 } from 'ionicons/icons';
 import { AuthService, SafeUser, UserRole } from '../services/auth';
+import { environment } from '../../environments/environment';
+
+export type LoginTab = UserRole | 'officer';
 
 @Component({
   selector: 'app-home',
@@ -47,9 +51,12 @@ import { AuthService, SafeUser, UserRole } from '../services/auth';
     IonSpinner
   ]
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, ViewWillLeave {
   selectedRole: UserRole = 'student';
+  // TODO: Wire 'officer' tab to AuthService once officer role & routes are implemented
+  selectedTab: LoginTab = 'student';
   authMode: 'login' | 'register' = 'login';
+  readonly isDevMode = !environment.production;
 
   loginForm!: FormGroup;
   signUpForm!: FormGroup;
@@ -92,6 +99,10 @@ export class HomePage implements OnInit {
     this.subscribeToSession();
   }
 
+  ionViewWillLeave(): void {
+    (document.activeElement as HTMLElement)?.blur();
+  }
+
   private initForms(): void {
     this.loginForm = this.fb.group({
       identifier: ['', [Validators.required]],
@@ -114,12 +125,15 @@ export class HomePage implements OnInit {
   }
 
   /**
-   * Toggle between Student and Admin roles
+   * Toggle between Student, Admin, and UI-only Officer tabs
    */
-  setRole(role: UserRole): void {
-    if (this.selectedRole === role) return;
-    this.selectedRole = role;
-    this.authMode = 'login'; // Admin only has login
+  setRole(tab: LoginTab): void {
+    if (this.selectedTab === tab) return;
+    this.selectedTab = tab;
+    if (tab === 'student' || tab === 'admin') {
+      this.selectedRole = tab;
+    }
+    this.authMode = 'login'; // Admin & Officer tabs only show login
     this.loginSubmitted = false;
     this.signUpSubmitted = false;
     this.loginForm.reset();
@@ -157,9 +171,19 @@ export class HomePage implements OnInit {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       await this.showWarningToast(
-        this.selectedRole === 'admin'
+        this.selectedTab === 'admin'
           ? 'Please enter valid admin credentials.'
-          : 'Please enter your Student ID / Email and password.'
+          : this.selectedTab === 'officer'
+            ? 'Please enter valid officer credentials.'
+            : 'Please enter your Student ID / Email and password.'
+      );
+      return;
+    }
+
+    // TODO: Wire Officer login flow to AuthService when backend officer role is added
+    if (this.selectedTab === 'officer') {
+      await this.showWarningToast(
+        'Officer login is UI-ready; role authentication is not wired yet.'
       );
       return;
     }
@@ -188,6 +212,7 @@ export class HomePage implements OnInit {
           this.loginForm.reset();
 
           // Role-based routing redirect
+          (document.activeElement as HTMLElement)?.blur();
           if (res.user.role === 'admin') {
             await this.router.navigate(['/admin-dashboard']);
           } else {
@@ -262,6 +287,7 @@ export class HomePage implements OnInit {
    * 1-Click quick fill helpers for testing
    */
   fillSampleStudent(): void {
+    this.selectedTab = 'student';
     this.selectedRole = 'student';
     this.authMode = 'login';
     this.loginForm.patchValue({
@@ -272,6 +298,7 @@ export class HomePage implements OnInit {
   }
 
   fillSampleAdmin(): void {
+    this.selectedTab = 'admin';
     this.selectedRole = 'admin';
     this.authMode = 'login';
     this.loginForm.patchValue({
@@ -295,6 +322,7 @@ export class HomePage implements OnInit {
   }
 
   goToDashboard(): void {
+    (document.activeElement as HTMLElement)?.blur();
     if (this.currentUser?.role === 'admin') {
       this.router.navigate(['/admin-dashboard']);
     } else {

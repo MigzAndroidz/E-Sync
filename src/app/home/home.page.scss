@@ -18,14 +18,14 @@
 // Canvas Background with Vignette and Real Graphic Layer
 // ----------------------------------------------------------------------------
 .esync-canvas {
-  --background: #1A143B;
-  background-color: #1A143B;
+  --background: var(--esync-plum-950);
+  background-color: var(--esync-plum-950);
 
   &::part(background) {
-    background: 
+    background:
       linear-gradient(180deg, rgba(16, 12, 42, 0.35) 0%, rgba(16, 12, 42, 0.15) 100%),
       url('../../assets/bg-esync.png') no-repeat center bottom / cover,
-      #1A143B;
+      var(--esync-plum-950);
   }
 }
 
@@ -34,8 +34,12 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-height: 100%;
-  padding: 36px 16px 28px;
+  min-height: 100dvh;
+  padding:
+    calc(var(--esync-space-5) + env(safe-area-inset-top))
+    calc(var(--esync-space-4) + env(safe-area-inset-right))
+    calc(var(--esync-space-5) + env(safe-area-inset-bottom))
+    calc(var(--esync-space-4) + env(safe-area-inset-left));
   box-sizing: border-box;
 }
 
@@ -47,7 +51,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: var(--esync-space-4);
 
   .logo-badge {
     width: 88px;
@@ -57,12 +61,12 @@
     border-radius: 50%;
     overflow: hidden;
     background: #0D0924;
-    border: 2px solid rgba(255, 255, 255, 0.18);
+    border: 2px solid var(--esync-border-card);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(242, 140, 40, 0.2);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--esync-space-3);
     padding: 2px;
     box-sizing: border-box;
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -84,18 +88,19 @@
     font-size: 28px;
     font-weight: 700;
     letter-spacing: -0.5px;
-    color: #FFFFFF;
-    margin: 0 0 4px 0;
+    color: var(--esync-text-primary);
+    margin: 0 0 var(--esync-space-1) 0;
     line-height: 1.2;
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   }
 
   .brand-subtitle {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.78);
+    font-size: 13.5px;
+    color: var(--esync-text-secondary);
     margin: 0;
-    font-weight: 400;
+    font-weight: 500;
     letter-spacing: 0.2px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
   }
 }
 
@@ -103,26 +108,26 @@
 // Active Session Resume Banner
 // ----------------------------------------------------------------------------
 .active-session-banner {
-  width: 92%;
-  max-width: 410px;
-  background: rgba(43, 31, 61, 0.75);
-  border: 1px solid rgba(242, 140, 40, 0.35);
+  width: 100%;
+  max-width: 440px;
+  background: rgba(34, 24, 58, 0.85);
+  border: 1px solid var(--esync-orange-border);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-radius: 16px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
+  border-radius: var(--esync-radius-inner);
+  padding: var(--esync-space-3) var(--esync-space-4);
+  margin-bottom: var(--esync-space-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esync-space-2);
   box-sizing: border-box;
 
   .session-label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    color: #F28C28;
-    font-size: 12px;
+    gap: var(--esync-space-2);
+    color: var(--esync-orange-500);
+    font-size: 13px;
     font-weight: 600;
 
     ion-icon {
@@ -132,33 +137,35 @@
 
   .session-btn-row {
     display: flex;
-    gap: 8px;
+    gap: var(--esync-space-2);
     align-items: center;
 
     .resume-pill {
-      background: #F28C28;
-      color: #1A143B;
+      background: var(--esync-orange-500);
+      color: var(--esync-text-on-orange);
       border: none;
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 12px;
+      border-radius: var(--esync-radius-pill);
+      min-height: var(--esync-touch-min);
+      padding: 0 var(--esync-space-4);
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        background: #D67A20;
+        background: var(--esync-orange-600);
       }
     }
 
     .signout-link {
       background: none;
       border: none;
-      color: #FF5C77;
-      font-size: 12px;
+      color: var(--esync-danger);
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      padding: 4px;
+      min-height: var(--esync-touch-min);
+      padding: 0 var(--esync-space-2);
       margin-left: auto;
 
       &:hover {
@@ -172,17 +179,23 @@
 // Frosted Glass Card (.glass-card)
 // ----------------------------------------------------------------------------
 .glass-card {
-  width: 92%;
-  max-width: 410px;
-  background: rgba(34, 24, 58, 0.42);
+  width: 100%;
+  max-width: 440px;
+  background: var(--esync-glass-bg);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-radius: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--esync-radius-card);
+  border: 1px solid var(--esync-border-card);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-  padding: 28px 24px;
+  padding: var(--esync-space-5) var(--esync-space-4);
   box-sizing: border-box;
   animation: fadeInCard 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 390px) {
+  .glass-card {
+    padding: var(--esync-space-5);
+  }
 }
 
 @keyframes fadeInCard {
@@ -197,35 +210,37 @@
 }
 
 // ----------------------------------------------------------------------------
-// Role Toggle Pill Track (Student | Admin)
+// Role Toggle Pill Track (Student | Admin | Officer)
 // ----------------------------------------------------------------------------
 .role-track {
   display: flex;
-  background: rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  padding: 4px;
-  margin-bottom: 22px;
+  gap: var(--esync-space-1);
+  background: rgba(18, 12, 41, 0.55);
+  border: 1px solid var(--esync-border-subtle);
+  border-radius: var(--esync-radius-pill);
+  padding: var(--esync-space-1);
+  margin-bottom: var(--esync-space-5);
   position: relative;
 
   .role-btn {
     flex: 1;
+    min-height: var(--esync-touch-min);
     background: transparent;
     border: none;
-    border-radius: 999px;
-    padding: 8px 16px;
-    color: #FFFFFF;
-    opacity: 0.85;
-    font-size: 14px;
-    font-weight: 500;
+    border-radius: var(--esync-radius-pill);
+    padding: var(--esync-space-2) var(--esync-space-2);
+    color: var(--esync-text-secondary);
+    font-size: 13.5px;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.25s ease;
+    white-space: nowrap;
 
     &.active {
-      background: rgba(255, 255, 255, 0.85);
-      color: #1E1633;
-      font-weight: 600;
-      opacity: 1;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--esync-text-on-orange);
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     }
   }
 }
@@ -234,24 +249,25 @@
 // Register Header inside Glass Card
 // ----------------------------------------------------------------------------
 .register-header {
-  margin-bottom: 18px;
+  margin-bottom: var(--esync-space-4);
 
   .back-link-btn {
     background: none;
     border: none;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: #F28C28;
-    font-size: 13px;
+    gap: var(--esync-space-2);
+    min-height: var(--esync-touch-min);
+    color: var(--esync-orange-500);
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
-    padding: 0;
-    margin-bottom: 8px;
+    padding: 0 var(--esync-space-1);
+    margin-bottom: var(--esync-space-1);
     transition: color 0.2s ease;
 
     &:hover {
-      color: #D67A20;
+      color: var(--esync-orange-600);
     }
 
     ion-icon {
@@ -262,7 +278,7 @@
   .register-card-title {
     font-size: 20px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: var(--esync-text-primary);
     margin: 0;
     line-height: 1.3;
   }
@@ -272,7 +288,7 @@
 // Dark Plum Input Pills (.pill-input)
 // ----------------------------------------------------------------------------
 .input-group {
-  margin-bottom: 16px;
+  margin-bottom: var(--esync-space-4);
   display: flex;
   flex-direction: column;
 }
@@ -280,54 +296,56 @@
 .pill-input {
   display: flex;
   align-items: center;
-  background-color: #2B1F3D !important;
+  background-color: var(--esync-plum-900) !important;
   height: 48px;
-  border-radius: 999px;
-  padding: 0 18px;
-  border: 1px solid rgba(242, 140, 40, 0.45);
+  border-radius: var(--esync-radius-pill);
+  padding: 0 var(--esync-space-4);
+  border: 1px solid var(--esync-orange-border);
   box-sizing: border-box;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
   .pill-icon {
     font-size: 18px;
-    color: #F28C28;
-    margin-right: 12px;
+    color: var(--esync-orange-500);
+    margin-right: var(--esync-space-3);
     flex-shrink: 0;
   }
 
   .inner-input {
     flex: 1;
     --background: transparent;
-    --color: #FFFFFF;
-    --placeholder-color: rgba(255, 255, 255, 0.62);
+    --color: var(--esync-text-primary);
+    --placeholder-color: var(--esync-placeholder);
     --placeholder-opacity: 1;
     --padding-start: 0;
     --padding-end: 0;
     --padding-top: 0;
     --padding-bottom: 0;
-    color: #FFFFFF;
-    font-size: 14px;
+    color: var(--esync-text-primary);
+    font-size: 16px;
     font-weight: 500;
     height: 100%;
   }
 
   &:focus-within {
-    border-color: #F28C28;
-    box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.25);
+    border-color: var(--esync-orange-500);
+    box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.28);
   }
 
   &.pill-error {
-    border-color: #FF5C77 !important;
-    box-shadow: 0 0 0 2px rgba(255, 92, 119, 0.25) !important;
+    border-color: var(--esync-danger) !important;
+    box-shadow: 0 0 0 2px rgba(255, 117, 137, 0.28) !important;
   }
 
   .eye-btn {
     background: none;
     border: none;
-    padding: 4px;
-    margin-left: 8px;
+    min-width: var(--esync-touch-min);
+    min-height: var(--esync-touch-min);
+    margin-right: -10px;
+    margin-left: var(--esync-space-1);
     cursor: pointer;
-    color: rgba(255, 255, 255, 0.65);
+    color: var(--esync-text-secondary);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -335,7 +353,7 @@
     transition: color 0.2s ease;
 
     &:hover {
-      color: #FFFFFF;
+      color: var(--esync-text-primary);
     }
 
     ion-icon {
@@ -349,39 +367,40 @@
 // ----------------------------------------------------------------------------
 .inline-error {
   display: block;
-  color: #FF5C77;
-  font-size: 11px;
+  color: var(--esync-danger);
+  font-size: 12px;
   font-weight: 600;
-  margin-top: 5px;
-  padding-left: 18px;
-  line-height: 1.3;
+  margin-top: var(--esync-space-2);
+  padding-left: var(--esync-space-4);
+  line-height: 1.35;
 }
 
 // ----------------------------------------------------------------------------
-// Primary Action Pill: Log In / Register
-// Compact centered pill (width: 148px, height: 44px, margin: 18px auto 0)
+// Primary Action Pill: Full-width Orange Accent CTA
 // ----------------------------------------------------------------------------
 .primary-action-pill {
-  width: 148px;
-  height: 44px;
-  margin: 18px auto 0;
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+  margin: var(--esync-space-4) 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #2B1F3D;
-  border: 1.5px solid #F28C28;
-  border-radius: 999px;
-  color: #FFFFFF;
+  background-color: var(--esync-orange-500);
+  border: 1.5px solid var(--esync-orange-500);
+  border-radius: var(--esync-radius-pill);
+  color: var(--esync-text-on-orange);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.2px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 6px 18px rgba(242, 140, 40, 0.32);
   transition: all 0.22s ease-in-out;
 
   &:hover {
-    background-color: #F28C28;
-    color: #1A143B;
-    box-shadow: 0 6px 18px rgba(242, 140, 40, 0.45);
+    background-color: var(--esync-orange-600);
+    border-color: var(--esync-orange-600);
+    box-shadow: 0 8px 20px rgba(242, 140, 40, 0.45);
     transform: translateY(-1px);
   }
 
@@ -390,7 +409,7 @@
   }
 
   &[disabled] {
-    opacity: 0.6;
+    opacity: 0.65;
     cursor: not-allowed;
     transform: none;
   }
@@ -398,7 +417,7 @@
   .btn-spinner {
     width: 20px;
     height: 20px;
-    --color: #F28C28;
+    --color: var(--esync-text-on-orange);
   }
 }
 
@@ -407,27 +426,29 @@
 // ----------------------------------------------------------------------------
 .toggle-link-row {
   text-align: center;
-  margin-top: 16px;
+  margin-top: var(--esync-space-3);
 
   .text-link-btn {
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 13px;
+    min-height: var(--esync-touch-min);
+    color: var(--esync-text-secondary);
+    font-size: 13.5px;
     cursor: pointer;
-    padding: 4px;
+    padding: var(--esync-space-2) var(--esync-space-3);
+    border-radius: var(--esync-radius-control);
     transition: color 0.2s ease;
 
     strong {
-      color: #F28C28;
-      font-weight: 600;
+      color: var(--esync-orange-500);
+      font-weight: 700;
     }
 
     &:hover {
-      color: #FFFFFF;
+      color: var(--esync-text-primary);
 
       strong {
-        color: #D67A20;
+        color: #ffab54;
         text-decoration: underline;
       }
     }
@@ -435,42 +456,69 @@
 }
 
 // ----------------------------------------------------------------------------
-// Quick Demo Credentials Footer
+// Quick Demo Credentials Footer (Dev-only container with AA-safe backdrop)
 // ----------------------------------------------------------------------------
 .quick-test-bar {
+  width: 100%;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 18px;
-  gap: 6px;
+  margin-top: var(--esync-space-4);
+  padding: var(--esync-space-3) var(--esync-space-4);
+  gap: var(--esync-space-2);
+  background: rgba(18, 12, 41, 0.78);
+  border: 1px solid var(--esync-border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--esync-radius-inner);
+  box-sizing: border-box;
+
+  .test-header {
+    display: flex;
+    align-items: center;
+    gap: var(--esync-space-2);
+  }
+
+  .dev-badge {
+    background: var(--esync-orange-soft);
+    border: 1px solid var(--esync-orange-border);
+    color: #ffab54;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 2px var(--esync-space-2);
+    border-radius: var(--esync-radius-pill);
+  }
 
   .test-title {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.6);
-    font-weight: 500;
+    font-size: 12px;
+    color: var(--esync-text-secondary);
+    font-weight: 600;
   }
 
   .test-pills {
     display: flex;
-    gap: 8px;
+    gap: var(--esync-space-2);
     flex-wrap: wrap;
     justify-content: center;
 
     .test-pill {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 999px;
-      color: rgba(255, 255, 255, 0.82);
-      font-size: 11px;
+      min-height: var(--esync-touch-min);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--esync-border-card);
+      border-radius: var(--esync-radius-pill);
+      color: var(--esync-text-primary);
+      font-size: 12px;
       font-weight: 600;
-      padding: 3px 12px;
+      padding: 0 var(--esync-space-3);
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        background: rgba(242, 140, 40, 0.2);
-        border-color: #F28C28;
-        color: #F28C28;
+        background: var(--esync-orange-soft);
+        border-color: var(--esync-orange-500);
+        color: #ffab54;
       }
     }
   }

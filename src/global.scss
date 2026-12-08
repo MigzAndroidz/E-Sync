@@ -35,3 +35,69 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import "@ionic/angular/css/palettes/dark.system.css";
+
+/**
+ * E-Sync Global Design Tokens & Accessibility Guardrails
+ * -----------------------------------------------------
+ */
+:root {
+  /* Palette */
+  --esync-navy-950: #0b1930;
+  --esync-navy-900: rgba(14, 28, 54, 0.92);
+  --esync-navy-surface: rgba(255, 255, 255, 0.06);
+  --esync-navy-surface-hover: rgba(255, 255, 255, 0.11);
+  --esync-plum-950: #1a143b;
+  --esync-plum-900: #2b1f3d;
+  --esync-glass-bg: rgba(34, 24, 58, 0.56);
+
+  /* Brand Accents */
+  --esync-orange-500: #f28c28;
+  --esync-orange-600: #d67a20;
+  --esync-orange-border: rgba(242, 140, 40, 0.55);
+  --esync-orange-soft: rgba(242, 140, 40, 0.16);
+
+  /* Text Contrast (WCAG AA >= 4.5:1 on navy & plum surfaces) */
+  --esync-text-primary: #ffffff;
+  --esync-text-secondary: #cbd5e1;
+  --esync-text-muted: #b8c4d8;
+  --esync-placeholder: rgba(255, 255, 255, 0.78);
+  --esync-text-on-orange: #120c29;
+
+  /* Semantic Status Colors (AA-safe on dark surfaces) */
+  --esync-danger: #ff7589;
+  --esync-danger-border: rgba(255, 117, 137, 0.55);
+  --esync-success: #4ade80;
+  --esync-success-soft: rgba(74, 222, 128, 0.16);
+  --esync-info: #38bdf8;
+  --esync-info-soft: rgba(56, 189, 248, 0.16);
+  --esync-warning-soft: rgba(242, 140, 40, 0.2);
+
+  /* Borders */
+  --esync-border-subtle: rgba(255, 255, 255, 0.14);
+  --esync-border-card: rgba(255, 255, 255, 0.18);
+
+  /* Spacing Scale (4 / 8 / 12 / 16 / 24) */
+  --esync-space-1: 4px;
+  --esync-space-2: 8px;
+  --esync-space-3: 12px;
+  --esync-space-4: 16px;
+  --esync-space-5: 24px;
+
+  /* Radii & Touch Targets */
+  --esync-radius-pill: 999px;
+  --esync-radius-card: 24px;
+  --esync-radius-inner: 16px;
+  --esync-radius-control: 12px;
+  --esync-touch-min: 44px;
+}
+
+/* Visible focus indicator for keyboard & screen-reader navigation */
+:where(button, a, input, select, textarea, [tabindex], ion-button, ion-input):focus-visible {
+  outline: 2px solid var(--esync-orange-500);
+  outline-offset: 2px;
+}
+
+.esync-touch-target {
+  min-width: var(--esync-touch-min);
+  min-height: var(--esync-touch-min);
+}

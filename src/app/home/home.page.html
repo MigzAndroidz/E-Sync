@@ -33,21 +33,35 @@
     <!-- Frosted Glass Card -->
     <div class="glass-card">
 
-      <!-- Role Toggle Pill (Student | Admin) -->
-      <div class="role-track" *ngIf="authMode === 'login'">
+      <!-- Role Toggle Pill (Student | Admin | Officer) -->
+      <!-- TODO: Wire Officer tab to backend role authentication -->
+      <div class="role-track" role="tablist" aria-label="Account role" *ngIf="authMode === 'login'">
         <button
           type="button"
+          role="tab"
+          [attr.aria-selected]="selectedTab === 'student'"
           class="role-btn"
-          [class.active]="selectedRole === 'student'"
+          [class.active]="selectedTab === 'student'"
           (click)="setRole('student')">
           Student
         </button>
         <button
           type="button"
+          role="tab"
+          [attr.aria-selected]="selectedTab === 'admin'"
           class="role-btn"
-          [class.active]="selectedRole === 'admin'"
+          [class.active]="selectedTab === 'admin'"
           (click)="setRole('admin')">
           Admin
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="selectedTab === 'officer'"
+          class="role-btn"
+          [class.active]="selectedTab === 'officer'"
+          (click)="setRole('officer')">
+          Officer
         </button>
       </div>
 
@@ -76,14 +90,14 @@
             class="pill-input"
             [class.pill-error]="isFieldInvalid(loginForm, 'identifier', loginSubmitted)">
             <ion-icon
-              [name]="selectedRole === 'admin' ? 'mail-outline' : 'person-outline'"
+              [name]="selectedTab === 'student' ? 'person-outline' : 'mail-outline'"
               class="pill-icon"
               aria-hidden="true">
             </ion-icon>
             <ion-input
               type="text"
               formControlName="identifier"
-              [placeholder]="selectedRole === 'admin' ? 'admin@vits.edu.ph' : '20-xxxx or email'"
+              [placeholder]="selectedTab === 'admin' ? 'admin@vits.edu.ph' : selectedTab === 'officer' ? 'officer@vits.edu.ph' : '20-xxxx or email'"
               autocomplete="username"
               class="inner-input">
             </ion-input>
@@ -92,7 +106,7 @@
           <span
             class="inline-error"
             *ngIf="isFieldInvalid(loginForm, 'identifier', loginSubmitted)">
-            {{ selectedRole === 'admin' ? 'Admin email is required.' : 'Student ID or email is required.' }}
+            {{ selectedTab === 'admin' ? 'Admin email is required.' : selectedTab === 'officer' ? 'Officer email is required.' : 'Student ID or email is required.' }}
           </span>
         </div>
 
@@ -105,7 +119,7 @@
             <ion-input
               [type]="showLoginPassword ? 'text' : 'password'"
               formControlName="password"
-              [placeholder]="selectedRole === 'admin' ? 'Enter admin password' : 'MM/DD/YYYY or password'"
+              [placeholder]="selectedTab === 'admin' ? 'Enter admin password' : selectedTab === 'officer' ? 'Enter officer password' : 'MM/DD/YYYY or password'"
               autocomplete="current-password"
               class="inner-input">
             </ion-input>
@@ -135,8 +149,8 @@
           <ion-spinner *ngIf="isLoading" name="crescent" class="btn-spinner"></ion-spinner>
         </button>
 
-        <!-- Bottom Mode Switch Link (Hidden for Admin) -->
-        <div class="toggle-link-row" *ngIf="selectedRole === 'student'">
+        <!-- Bottom Mode Switch Link (Hidden for Admin & Officer) -->
+        <div class="toggle-link-row" *ngIf="selectedTab === 'student'">
           <button
             type="button"
             class="text-link-btn"
@@ -285,18 +299,23 @@
 
     </div>
 
-    <!-- Quick Demo Accounts Trigger (For Seamless Evaluation) -->
-    <div class="quick-test-bar">
-      <span class="test-title">Quick Demo Credentials:</span>
-      <div class="test-pills">
-        <button type="button" class="test-pill" (click)="fillSampleStudent()">
-          Student: 20-1234
-        </button>
-        <button type="button" class="test-pill" (click)="fillSampleAdmin()">
-          Admin: admin@vits.edu.ph
-        </button>
+    <!-- Quick Demo Accounts Trigger (Dev-only block) -->
+    @if (isDevMode) {
+      <div class="quick-test-bar" aria-label="Development quick demo credentials">
+        <div class="test-header">
+          <span class="dev-badge">DEV ONLY</span>
+          <span class="test-title">Quick Demo Credentials</span>
+        </div>
+        <div class="test-pills">
+          <button type="button" class="test-pill" (click)="fillSampleStudent()">
+            Student: 20-1234
+          </button>
+          <button type="button" class="test-pill" (click)="fillSampleAdmin()">
+            Admin: admin@vits.edu.ph
+          </button>
+        </div>
       </div>
-    </div>
+    }
 
   </div>
 </ion-content>
