@@ -1,0 +1,180 @@
+<ion-content class="dashboard-content">
+  <main class="dashboard-wrapper ion-safe-area-top">
+    <div class="dashboard-container">
+
+      <!-- Top Header -->
+      <header class="dash-header">
+        <div class="header-status-row">
+          <div class="role-pill student-pill">
+            <ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+            <span>Student Participant</span>
+          </div>
+          <div
+            class="sync-pill"
+            [class.online]="online()"
+            [class.offline]="!online()"
+            role="status"
+            aria-live="polite">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <ion-icon
+              [name]="online() ? 'wifi-outline' : 'cloud-offline-outline'"
+              aria-hidden="true">
+            </ion-icon>
+            <span>{{ online() ? 'Online' : 'Offline – changes will sync' }}</span>
+          </div>
+        </div>
+
+        <div class="logo-badge">
+          <img src="assets/logo.png" alt="VITS Logo" class="dash-logo" (error)="onImgError($event)" />
+        </div>
+        <h1 class="welcome-title">Welcome, {{ user()?.firstName || 'Student' }}!</h1>
+        <p class="welcome-subtitle">E-Sync • ITlympics Official Registration Portal</p>
+      </header>
+
+      <!-- Student Profile Card -->
+      @if (user(); as user) {
+        <app-profile-card [user]="user" label="Participant profile" [showStudentNumber]="true">
+          <div class="reg-status">
+            <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+            <span>Registration Status: <strong>Verified</strong></span>
+          </div>
+        </app-profile-card>
+      }
+
+      <!-- Participant Pass: signed, rotating QR per registration -->
+      <app-participant-pass [items]="scheduleItems()" />
+
+      <!-- Interactive Feature Cards -->
+      <div class="cards-grid">
+        <!-- My Events (Live from EventService) -->
+        <section class="feature-card" aria-label="My Registered Events">
+          <div class="card-header-row">
+            <div class="card-title-wrap">
+              <div class="card-icon" aria-hidden="true">
+                <ion-icon name="trophy-outline"></ion-icon>
+              </div>
+              <div>
+                <h4>My Events</h4>
+                <span class="schedule-subtitle">
+                  {{ scheduleItems().length }} active {{ scheduleItems().length === 1 ? 'registration' : 'registrations' }}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="register-events-cta"
+              (click)="openModal.set('catalog')">
+              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>
+              <span>+ Register for Events</span>
+            </button>
+          </div>
+
+          @if (scheduleItems().length === 0) {
+            <div class="esync-empty-state">
+              <ion-icon name="trophy-outline" class="empty-icon" aria-hidden="true"></ion-icon>
+              <p class="empty-copy">You haven't registered for any events yet</p>
+              <button
+                type="button"
+                class="empty-cta-btn"
+                (click)="openModal.set('catalog')">
+                + Register for Events
+              </button>
+            </div>
+          } @else {
+            <div class="events-list">
+              @for (item of scheduleItems(); track item.registration.id) {
+                <div class="event-chip-row">
+                  <div class="event-row-info">
+                    <span class="event-name">{{ item.event.title }}</span>
+                    <span class="event-sub-meta">{{ item.event.category }} • {{ formatDate(item.event.date) }}</span>
+                  </div>
+                  <ion-badge
+                    class="esync-status-badge"
+                    [class.status-checked]="item.registration.status === 'Checked-in'"
+                    [class.status-registered]="item.registration.status === 'Registered'">
+                    {{ item.registration.status }}
+                  </ion-badge>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Event Schedule (Dynamic from registered events; opens full timetable modal) -->
+        <button
+          type="button"
+          class="feature-card tappable-card ion-activatable"
+          (click)="openModal.set('schedule')">
+          <ion-ripple-effect></ion-ripple-effect>
+          <div class="card-header-row">
+            <div class="card-title-wrap">
+              <div class="card-icon" aria-hidden="true">
+                <ion-icon name="calendar-outline"></ion-icon>
+              </div>
+              <div>
+                <h4>Event Schedule</h4>
+                <span class="schedule-subtitle">
+                  @if (scheduleItems().length > 0) {
+                    Next: {{ scheduleItems()[0].event.title }}
+                  } @else {
+                    Personal ITlympics Timetable
+                  }
+                </span>
+              </div>
+            </div>
+            <ion-icon name="chevron-forward-outline" class="card-chevron" aria-hidden="true"></ion-icon>
+          </div>
+
+          @if (scheduleItems().length === 0) {
+            <p class="schedule-empty-note">
+              Register for an event to view your dates, times, and venues here.
+            </p>
+          } @else {
+            @if (hasConflict()) {
+              <div class="esync-conflict-banner">
+                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                <span>Schedule overlap detected — tap to review timetable</span>
+              </div>
+            }
+            <div class="esync-meta-grid">
+              <div class="esync-meta-row">
+                <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-label">Date:</span>
+                <span class="esync-meta-value">{{ formatDate(scheduleItems()[0].event.date) }}</span>
+              </div>
+              <div class="esync-meta-row">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-label">Time:</span>
+                <span class="esync-meta-value">{{ scheduleItems()[0].event.time }}</span>
+              </div>
+              <div class="esync-meta-row">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <span class="esync-meta-label">Venue:</span>
+                <span class="esync-meta-value">{{ scheduleItems()[0].event.venue }}</span>
+              </div>
+            </div>
+          }
+        </button>
+      </div>
+
+      <!-- Sign Out Action -->
+      <ion-button expand="block" fill="outline" class="signout-btn" (click)="onLogout()">
+        <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+        Sign Out of E-Sync
+      </ion-button>
+
+    </div>
+  </main>
+
+  <app-event-catalog-modal
+    [isOpen]="openModal() === 'catalog'"
+    [events]="events()"
+    [myRegistrations]="myRegistrations()"
+    (closed)="openModal.set(null)" />
+
+  <app-schedule-modal
+    [isOpen]="openModal() === 'schedule'"
+    [items]="scheduleItems()"
+    (closed)="openModal.set(null)"
+    (browse)="openModal.set('catalog')" />
+</ion-content>

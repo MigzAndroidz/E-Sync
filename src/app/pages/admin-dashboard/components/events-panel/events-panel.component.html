@@ -1,0 +1,79 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="esync-modal-card" novalidate>
+  <h3 class="modal-subtitle">{{ editingId() ? 'Edit ITlympics Event' : 'Create New ITlympics Event' }}</h3>
+
+  <label class="field-label" for="evtTitle">Event Title</label>
+  <input id="evtTitle" type="text" class="dark-input" formControlName="title"
+    [attr.aria-invalid]="invalid('title')" [attr.aria-describedby]="invalid('title') ? 'evtTitleErr' : null" />
+  @if (invalid('title')) { <span id="evtTitleErr" class="muted-meta" role="alert">Title must be at least 3 characters.</span> }
+
+  <div class="filter-grid">
+    <div>
+      <label class="field-label" for="evtCategory">Category</label>
+      <input id="evtCategory" type="text" class="dark-input" formControlName="category" />
+    </div>
+    <div>
+      <label class="field-label" for="evtCapacity">Capacity</label>
+      <input id="evtCapacity" type="number" inputmode="numeric" class="dark-input" formControlName="capacity" min="1"
+        [attr.aria-invalid]="invalid('capacity')" [attr.aria-describedby]="invalid('capacity') ? 'evtCapErr' : null" />
+      @if (invalid('capacity')) { <span id="evtCapErr" class="muted-meta" role="alert">Capacity must be 1–5000.</span> }
+    </div>
+  </div>
+
+  <div class="filter-grid">
+    <div>
+      <label class="field-label" for="evtDate">Date</label>
+      <input id="evtDate" type="date" class="dark-input" formControlName="date"
+        [attr.aria-invalid]="invalid('date')" [attr.aria-describedby]="invalid('date') ? 'evtDateErr' : null" />
+      @if (invalid('date')) { <span id="evtDateErr" class="muted-meta" role="alert">Date is required.</span> }
+    </div>
+    <div>
+      <label class="field-label" for="evtTime">Time</label>
+      <input id="evtTime" type="text" class="dark-input" formControlName="time" placeholder="09:00 AM - 12:00 PM"
+        [attr.aria-invalid]="invalid('time')" [attr.aria-describedby]="invalid('time') ? 'evtTimeErr' : null" />
+      @if (invalid('time')) { <span id="evtTimeErr" class="muted-meta" role="alert">Use the format 09:00 AM - 12:00 PM.</span> }
+    </div>
+  </div>
+
+  <label class="field-label" for="evtVenue">Venue</label>
+  <input id="evtVenue" type="text" class="dark-input" formControlName="venue" />
+
+  <label class="field-label" for="evtDesc">Description</label>
+  <input id="evtDesc" type="text" class="dark-input" formControlName="description" />
+
+  <div class="roster-btn-bar">
+    <button type="submit" class="primary-pill-btn" [disabled]="form.invalid || saving()">
+      <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+      <span>{{ editingId() ? 'Save Changes' : 'Add Event' }}</span>
+    </button>
+    @if (editingId()) {
+      <button type="button" class="row-action-btn" (click)="cancelEdit()">Cancel Edit</button>
+    }
+  </div>
+</form>
+
+@for (evt of events(); track evt.id) {
+  <div class="esync-modal-card">
+    <div class="roster-card-header">
+      <div>
+        <span class="action-eyebrow">{{ evt.category }}</span>
+        <h3 class="modal-subtitle">{{ evt.title }}</h3>
+        <span class="muted-meta">
+          {{ evt.date }} • {{ evt.time }} • {{ evt.venue }} ({{ evt.registeredCount ?? 0 }}/{{ evt.capacity }})
+        </span>
+      </div>
+    </div>
+    @if (evt.description) {
+      <span class="muted-meta">{{ evt.description }}</span>
+    }
+    <div class="roster-btn-bar">
+      <button type="button" class="row-action-btn check-btn" [attr.aria-label]="'Edit ' + evt.title" (click)="startEdit(evt)">
+        <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+        <span>Edit</span>
+      </button>
+      <button type="button" class="row-action-btn remove-btn" [attr.aria-label]="'Delete ' + evt.title" (click)="confirmDelete(evt)">
+        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+        <span>Delete</span>
+      </button>
+    </div>
+  </div>
+}

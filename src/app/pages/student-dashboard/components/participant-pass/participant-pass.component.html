@@ -1,0 +1,72 @@
+<section class="hero-pass-card" aria-labelledby="passTitle">
+  <div class="hero-card-top">
+    <div class="hero-title-group">
+      <div class="card-icon hero-icon" aria-hidden="true">
+        <ion-icon name="qr-code-outline"></ion-icon>
+      </div>
+      <div>
+        <span class="hero-eyebrow">Official Event Credential</span>
+        <h3 id="passTitle">Participant Pass</h3>
+        <p class="badge-id-text">
+          @if (selected(); as s) {
+            {{ s.event.title }}
+          } @else {
+            Register for an event to get a pass
+          }
+        </p>
+      </div>
+    </div>
+    <ion-icon name="chevron-forward-outline" class="card-chevron" [class.rotated]="expanded()" aria-hidden="true"></ion-icon>
+  </div>
+
+  @if (items().length > 1) {
+    <label class="field-label" for="passEvent">Show pass for</label>
+    <select
+      id="passEvent"
+      class="dark-input"
+      [ngModel]="selected()?.registration?.id"
+      (ngModelChange)="selectedRegId.set($event)">
+      @for (item of items(); track item.registration.id) {
+        <option [value]="item.registration.id">{{ item.event.title }}</option>
+      }
+    </select>
+  }
+
+  <div class="qr-slot-placeholder" [class.expanded]="expanded()" id="passQr">
+    <div class="qr-frame">
+      @if (loading()) {
+        <ion-spinner name="crescent" aria-label="Loading pass"></ion-spinner>
+      } @else if (qrDataUrl() && expanded()) {
+        <img [src]="qrDataUrl()" [alt]="'Check-in QR code for ' + (selected()?.event?.title ?? 'event')" class="qr-code-img" />
+      } @else {
+        <ion-icon name="qr-code-outline" class="qr-placeholder-icon" aria-hidden="true"></ion-icon>
+      }
+    </div>
+    <div class="qr-slot-meta" aria-live="polite">
+      @if (selected()?.registration?.status === 'Checked-in') {
+        <span class="qr-slot-title">Already checked in ✓</span>
+      } @else if (error()) {
+        <span class="qr-slot-title" role="alert">{{ error() }}</span>
+        <button type="button" class="esync-photo-action-btn" (click)="retry()">Retry</button>
+      } @else if (expanded() && qrDataUrl()) {
+        <span class="qr-slot-title">Show this at the gate</span>
+        <span class="qr-slot-sub">Refreshes automatically • valid {{ secondsLeft() }}s</span>
+      } @else {
+        <span class="qr-slot-title">Secure rotating pass</span>
+        <span class="qr-slot-sub">Screenshots expire within minutes</span>
+      }
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="show-qr-btn ion-activatable"
+    [disabled]="items().length === 0"
+    [attr.aria-expanded]="expanded()"
+    aria-controls="passQr"
+    (click)="toggle()">
+    <ion-ripple-effect></ion-ripple-effect>
+    <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+    <span>{{ expanded() ? 'Hide My QR' : 'Show My QR' }}</span>
+  </button>
+</section>

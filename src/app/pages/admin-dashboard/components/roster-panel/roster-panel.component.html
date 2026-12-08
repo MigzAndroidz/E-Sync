@@ -1,0 +1,116 @@
+<form [formGroup]="addForm" (ngSubmit)="addParticipant()" class="esync-modal-card" novalidate>
+  <div class="roster-card-header">
+    <h3 class="modal-subtitle">Add Participant</h3>
+    <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+  </div>
+
+  <div class="filter-grid">
+    <div>
+      <label class="field-label" for="addStudentNumber">Student No.</label>
+      <input
+        id="addStudentNumber"
+        type="text"
+        class="dark-input"
+        formControlName="studentNumber"
+        placeholder="20-1234"
+        [attr.aria-invalid]="addForm.controls.studentNumber.invalid && addForm.controls.studentNumber.touched"
+        aria-describedby="addStudentNumberHint" />
+      <span id="addStudentNumberHint" class="muted-meta">The student must already have an E-Sync account.</span>
+    </div>
+    <div>
+      <label class="field-label" for="addEvent">Event</label>
+      <select id="addEvent" class="dark-input" formControlName="eventId">
+        <option value="" disabled>Select event…</option>
+        @for (evt of events(); track evt.id) {
+          <option [value]="evt.id">{{ evt.title }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="roster-btn-bar">
+    <button type="submit" class="primary-pill-btn" [disabled]="addForm.invalid || saving()">
+      <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+      <span>Add Participant</span>
+    </button>
+  </div>
+</form>
+
+<div class="esync-modal-card" role="search">
+  <label class="field-label" for="rosterSearch">Search participant</label>
+  <input
+    id="rosterSearch"
+    type="search"
+    class="dark-input"
+    [ngModel]="search()"
+    (ngModelChange)="search.set($event)"
+    placeholder="Name or student number" />
+
+  <div class="filter-grid">
+    <div>
+      <label class="field-label" for="rosterEventFilter">Event</label>
+      <select id="rosterEventFilter" class="dark-input" [ngModel]="eventFilter()" (ngModelChange)="eventFilter.set($event)">
+        <option value="all">All Events</option>
+        @for (evt of events(); track evt.id) {
+          <option [value]="evt.id">{{ evt.title }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="rosterStatusFilter">Status</label>
+      <select id="rosterStatusFilter" class="dark-input" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="all">All Statuses</option>
+        <option value="Registered">Registered</option>
+        <option value="Checked-in">Checked-in</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<p class="muted-meta" aria-live="polite">{{ filtered().length }} of {{ registrations().length }} registrations</p>
+
+@for (reg of filtered(); track reg.id) {
+  <div class="esync-modal-card">
+    <div class="roster-card-header">
+      <div class="scan-identity-wrap">
+        <div class="esync-roster-avatar">
+          @if (reg.avatarUrl) {
+            <img [src]="reg.avatarUrl" alt="" class="esync-avatar-img" />
+          } @else {
+            <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+          }
+        </div>
+        <div>
+          <h3 class="modal-subtitle">{{ reg.studentName }}</h3>
+          <span class="muted-meta">
+            @if (reg.studentNumber) { {{ reg.studentNumber }} • }{{ eventTitle(reg.eventId) }}
+          </span>
+        </div>
+      </div>
+      <ion-badge
+        class="esync-status-badge"
+        [class.status-checked]="reg.status === 'Checked-in'"
+        [class.status-registered]="reg.status === 'Registered'">
+        {{ reg.status }}
+      </ion-badge>
+    </div>
+
+    <div class="roster-btn-bar">
+      <button type="button" class="row-action-btn check-btn" (click)="toggleStatus(reg)">
+        {{ reg.status === 'Checked-in' ? 'Revert check-in' : 'Check In' }}
+      </button>
+      <button
+        type="button"
+        class="row-action-btn remove-btn"
+        [attr.aria-label]="'Remove ' + reg.studentName + ' from ' + eventTitle(reg.eventId)"
+        (click)="remove(reg)">
+        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+        <span>Remove</span>
+      </button>
+    </div>
+  </div>
+} @empty {
+  <div class="esync-empty-state">
+    <p class="empty-copy">No participant registrations match the selected filters.</p>
+  </div>
+}

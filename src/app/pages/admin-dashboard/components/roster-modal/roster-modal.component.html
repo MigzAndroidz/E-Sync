@@ -1,0 +1,41 @@
+<ion-modal [isOpen]="isOpen()" cssClass="esync-modal" (didDismiss)="closed.emit()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar class="esync-modal-toolbar">
+        <ion-title>Manage Events &amp; Rosters</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closed.emit()" aria-label="Close rosters">
+            <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="esync-modal-content">
+      <div class="esync-modal-body">
+        <div class="modal-tab-track" role="tablist" aria-label="Roster sections">
+          <button type="button" role="tab" id="tab-rosters" aria-controls="panel-rosters"
+            [attr.aria-selected]="tab() === 'rosters'" class="modal-tab-btn"
+            [class.active]="tab() === 'rosters'" (click)="tab.set('rosters')">
+            Participant Rosters ({{ registrations().length }})
+          </button>
+          <button type="button" role="tab" id="tab-events" aria-controls="panel-events"
+            [attr.aria-selected]="tab() === 'events'" class="modal-tab-btn"
+            [class.active]="tab() === 'events'" (click)="tab.set('events')">
+            Manage Events ({{ events().length }})
+          </button>
+        </div>
+
+        @if (tab() === 'rosters') {
+          <div role="tabpanel" id="panel-rosters" aria-labelledby="tab-rosters">
+            <app-roster-panel [events]="events()" [registrations]="registrations()" />
+          </div>
+        } @else {
+          <div role="tabpanel" id="panel-events" aria-labelledby="tab-events">
+            <app-events-panel [events]="events()" />
+          </div>
+        }
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

@@ -1,15 +1,25 @@
 {
-  "name": "Itylympics",
+  "name": "e-sync",
   "version": "0.0.1",
-  "author": "Ionic Framework",
-  "homepage": "https://ionicframework.com/",
+  "author": "Miguel Lawrence Cayetano",
+  "homepage": "https://github.com/MigzAndroidz/E-Sync",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "lint": "ng lint"
+    "test": "ng test --watch=false",
+    "lint": "ng lint",
+    "test:watch": "ng test",
+    "emulators": "npm --prefix functions run build && npx -y firebase-tools@15 emulators:start --project demo-esync",
+    "seed:emulator": "npm --prefix functions run seed:emulator",
+    "functions:build": "npm --prefix functions run build",
+    "functions:test": "npm --prefix functions test",
+    "test:rules": "npm --prefix functions run test:rules",
+    "test:integration": "npm --prefix functions run test:integration",
+    "deploy:rules": "npx -y firebase-tools@15 deploy --only firestore:rules,firestore:indexes,storage --project prod",
+    "deploy:functions": "npx -y firebase-tools@15 deploy --only functions --project prod",
+    "deploy:hosting": "npm run build && npx -y firebase-tools@15 deploy --only hosting --project prod"
   },
   "private": true,
   "dependencies": {
@@ -20,6 +30,7 @@
     "@angular/platform-browser": "22.2.6",
     "@angular/platform-browser-dynamic": "22.2.6",
     "@angular/router": "22.2.6",
+    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.2",
@@ -27,6 +38,7 @@
     "@capacitor/keyboard": "8.0.6",
     "@capacitor/status-bar": "8.0.4",
     "@ionic/angular": "^9.0.0",
+    "firebase": "^13.4.0",
     "ionicons": "^8.1.0",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
@@ -48,5 +60,9 @@
     "typescript-eslint": "^8.61.0",
     "vitest": "^5.1.0"
   },
-  "description": "An Ionic project"
+  "description": "E-Sync: ITlympics event registration and QR check-in app (Ionic + Angular + Capacitor + Firebase)",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  }
 }

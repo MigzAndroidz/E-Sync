@@ -1,0 +1,52 @@
+<section class="profile-card" [attr.aria-label]="label()">
+  <div class="profile-info">
+    <div class="esync-avatar-wrap">
+      <button
+        type="button"
+        class="esync-avatar-btn"
+        [attr.aria-label]="user().avatarUrl ? 'Change profile picture' : 'Upload profile picture'"
+        [disabled]="uploading()"
+        (click)="pickAvatar()">
+        @if (uploading()) {
+          <ion-spinner name="crescent" aria-label="Uploading photo"></ion-spinner>
+        } @else if (user().avatarUrl) {
+          <img [src]="user().avatarUrl" alt="" class="esync-avatar-img" />
+        } @else {
+          <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+        }
+        <span class="esync-avatar-cam" aria-hidden="true">
+          <ion-icon name="camera-outline"></ion-icon>
+        </span>
+      </button>
+      <input
+        #fileInput
+        type="file"
+        accept="image/*"
+        class="esync-hidden-file"
+        tabindex="-1"
+        aria-hidden="true"
+        (change)="onFileSelected($event)" />
+    </div>
+
+    <div class="profile-text">
+      <h2>{{ user().firstName }} {{ user().lastName }}</h2>
+      <p>
+        {{ user().email }}
+        @if (showStudentNumber() && user().studentNumber) {
+          • {{ user().studentNumber }}
+        }
+      </p>
+      <div class="esync-avatar-actions">
+        <button type="button" class="esync-photo-action-btn" [disabled]="uploading()" (click)="pickAvatar()">
+          {{ user().avatarUrl ? 'Change Photo' : 'Upload Photo' }}
+        </button>
+        @if (user().avatarUrl) {
+          <button type="button" class="esync-photo-action-btn danger" [disabled]="uploading()" (click)="removeAvatar()">
+            Remove
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+  <ng-content />
+</section>
